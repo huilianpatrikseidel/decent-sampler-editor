@@ -1,0 +1,56 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: decent-sampler-editor
+
+    - name: Checkout gauderio-ui-kit
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ github.repository_owner }}/gauderio-ui-kit
+        path: gauderio-ui-kit
+
+    - name: Install Linux dependencies
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ninja-build pkg-config clang libasound2-dev libpipewire-0.3-dev \
+          libjack-jackd2-dev libgl1-mesa-dev libxkbcommon-dev libx11-dev libxext-dev \
+          libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libwayland-dev
+        echo "CC=clang" >> "$GITHUB_ENV"
+        echo "CXX=clang++" >> "$GITHUB_ENV"
+
+    - name: Install macOS dependencies
+      if: runner.os == 'macOS'
+      run: brew install ninja
+
+    - name: Setup MSVC environment
+      if: runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@v1
+
+    - name: Configure & Build
+      run: |
+        cmake -S "${{ github.workspace }}/decent-sampler-editor" -B "${{ github.workspace }}/decent-sampler-editor/build/ci-release" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDSE_GUIK_DIR="${{ github.workspace }}/gauderio-ui-kit"
+        cmake --build "${{ github.workspace }}/decent-sampler-editor/build/ci-release" --parallel
+
+    - name: Run Tests
+      working-directory: ${{ github.workspace }}/decent-sampler-editor/build/ci-release
+      timeout-minutes: 15
+      run: ctest --output-on-failure --timeout 300

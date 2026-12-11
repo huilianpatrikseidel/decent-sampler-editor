@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Jost, 'Segoe UI', sans-serif">
+  <defs>
+    <filter id="node-shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <pattern id="grid-pat" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1B1D23" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1440" height="900" fill="#121316"/>
+  <!-- TitleBar -->
+  <rect x="0" y="0" width="1440" height="44" fill="#141518"/>
+  <line x1="0" y1="44" x2="1440" y2="44" stroke="#26282E"/>
+  <text x="18" y="28" fill="#F26B1D" font-size="16" font-weight="600">decent sampler editor</text>
+  <g transform="translate(500, 0)" font-size="13">
+    <text x="16" y="27" fill="#8E94A0">1. Libraries</text>
+    <text x="116" y="27" fill="#8E94A0">2. Sampling</text>
+    <text x="214" y="27" fill="#F2F4F8" font-weight="600">3. Node Map</text>
+    <rect x="210" y="42" width="84" height="2" fill="#F26B1D"/>
+    <text x="316" y="27" fill="#8E94A0">4. UI Designer</text>
+    <text x="424" y="27" fill="#8E94A0">5. Code Editor</text>
+  </g>
+
+  <!-- Subgraph Toolbar + Breadcrumb -->
+  <rect x="0" y="44" width="1440" height="46" fill="#181A20"/>
+  <line x1="0" y1="90" x2="1440" y2="90" stroke="#A855F7" stroke-width="1.5"/>
+  <g transform="translate(20, 53)" font-size="12.5">
+    <rect x="0" y="0" width="110" height="28" rx="4" fill="#22252C" stroke="#32353E"/>
+    <text x="55" y="18" fill="#E6E9F0" text-anchor="middle">← Back to Root</text>
+
+    <text x="126" y="18" fill="#8E94A0">Root</text>
+    <text x="162" y="18" fill="#6E7480">›</text>
+    <rect x="176" y="0" width="194" height="28" rx="4" fill="#271C33" stroke="#A855F7"/>
+    <text x="273" y="18" fill="#E9D5FF" font-weight="600" text-anchor="middle">Synth Lead (SynthRack)</text>
+
+    <rect x="386" y="0" width="118" height="28" rx="4" fill="#F26B1D"/>
+    <text x="445" y="18" fill="#FFFFFF" font-weight="600" text-anchor="middle">+ Add Internal</text>
+
+    <rect x="514" y="0" width="148" height="28" rx="4" fill="#202228" stroke="#A855F7"/>
+    <text x="588" y="18" fill="#C084FC" text-anchor="middle">Open 3-Col Synth UI</text>
+  </g>
+
+  <!-- Canvas -->
+  <rect x="0" y="90" width="1128" height="782" fill="#0F1013"/>
+  <rect x="0" y="90" width="1128" height="782" fill="url(#grid-pat)"/>
+
+  <!-- Subgraph Boundary Hint Frame -->
+  <rect x="28" y="114" width="1072" height="730" rx="10" fill="none" stroke="#A855F7" stroke-opacity="0.28" stroke-dasharray="8 6" stroke-width="1.5"/>
+  <text x="46" y="136" fill="#C084FC" font-size="11.5" font-weight="600">SUBGRAPH SCOPE: Synth Lead (parentGroupId = SynthRack UUID • Flattens cleanly to DS &lt;group&gt; elements)</text>
+
+  <!-- Bezier Connections inside Subgraph -->
+  <g fill="none" stroke-width="2.4">
+    <!-- Input MIDI -> Osc 1 & Osc 2 -->
+    <path d="M 190 250 C 240 250, 240 230, 290 230" stroke="#38BDF8"/>
+    <path d="M 190 250 C 240 250, 240 410, 290 410" stroke="#38BDF8"/>
+    <!-- Osc 1 & Osc 2 -> Shared Filter -->
+    <path d="M 510 230 C 570 230, 570 320, 626 320" stroke="#F26B1D"/>
+    <path d="M 510 410 C 570 410, 570 338, 626 338" stroke="#F26B1D"/>
+    <!-- Filter -> Subgraph Output -->
+    <path d="M 836 330 C 890 330, 890 330, 932 330" stroke="#F26B1D"/>
+    <!-- LFO -> Osc 1 Pitch + Filter Cutoff -->
+    <path d="M 510 610 C 570 610, 550 370, 626 370" stroke="#A855F7"/>
+    <path d="M 510 610 C 540 610, 260 280, 290 280" stroke="#A855F7"/>
+    <!-- Mod Env -> Filter Cutoff -->
+    <path d="M 836 610 C 860 610, 600 390, 626 390" stroke="#22C55E"/>
+  </g>
+
+  <!-- Virtual Boundary Input Node -->
+  <g transform="translate(54, 200)" filter="url(#node-shadow)">
+    <rect width="136" height="96" rx="6" fill="#181A20" stroke="#38BDF8" stroke-dasharray="4 3"/>
+    <rect width="136" height="24" rx="6" fill="#17242D"/>
+    <text x="10" y="17" fill="#7DD3FC" font-size="11.5" font-weight="600">Subgraph Input</text>
+    <text x="10" y="54" fill="#8E94A0" font-size="10.5">External MIDI &amp; Mod</text>
+    <circle cx="136" cy="50" r="5" fill="#38BDF8"/>
+  </g>
+
+  <!-- Osc 1 (GeneratorGroup) -->
+  <g transform="translate(290, 184)" filter="url(#node-shadow)">
+    <rect width="220" height="122" rx="6" fill="#1C1E24" stroke="#F26B1D" stroke-width="1.6"/>
+    <rect width="220" height="26" rx="6" fill="#2A201B"/>
+    <rect width="220" height="3" rx="2" fill="#F26B1D"/>
+    <text x="10" y="18" fill="#F2F4F8" font-size="12" font-weight="600">Oscillator 1 • Saw</text>
+    <text x="10" y="64" fill="#C4C9D4" font-size="11">Oct 0 • Semi 0 • Vol 0.0 dB</text>
+    <text x="10" y="84" fill="#8E94A0" font-size="10.5">Amp Env: A 0.01s R 0.30s</text>
+    <text x="10" y="106" fill="#6E7480" font-size="10" font-family="Space Mono, monospace">&lt;oscillator waveform="saw"/&gt;</text>
+    <circle cx="0" cy="46" r="5" fill="#121316" stroke="#38BDF8" stroke-width="2"/>
+    <circle cx="0" cy="96" r="5" fill="#121316" stroke="#A855F7" stroke-width="2"/>
+    <circle cx="220" cy="46" r="5" fill="#F26B1D"/>
+  </g>
+
+  <!-- Osc 2 (GeneratorGroup) -->
+  <g transform="translate(290, 360)" filter="url(#node-shadow)">
+    <rect width="220" height="114" rx="6" fill="#1C1E24" stroke="#32353E"/>
+    <rect width="220" height="26" rx="6" fill="#2A201B"/>
+    <rect width="220" height="3" rx="2" fill="#F26B1D"/>
+    <text x="10" y="18" fill="#F2F4F8" font-size="12" font-weight="600">Oscillator 2 • Sub Sine</text>
+    <text x="10" y="64" fill="#C4C9D4" font-size="11">Oct -1 • Semi 0 • Vol -6.0 dB</text>
+    <text x="10" y="96" fill="#6E7480" font-size="10" font-family="Space Mono, monospace">&lt;oscillator waveform="sine"/&gt;</text>
+    <circle cx="0" cy="50" r="5" fill="#121316" stroke="#38BDF8" stroke-width="2"/>
+    <circle cx="220" cy="50" r="5" fill="#F26B1D"/>
+  </g>
+
+  <!-- Shared Filter Node inside SynthRack -->
+  <g transform="translate(626, 274)" filter="url(#node-shadow)">
+    <rect width="210" height="138" rx="6" fill="#1C1E24" stroke="#38BDF8"/>
+    <rect width="210" height="26" rx="6" fill="#17242D"/>
+    <rect width="210" height="3" rx="2" fill="#38BDF8"/>
+    <text x="10" y="18" fill="#F2F4F8" font-size="12" font-weight="600">Synth Filter • LowPass</text>
+    <text x="10" y="64" fill="#C4C9D4" font-size="11">Cutoff 1.2 kHz • Reso 1.8 Q</text>
+    <text x="10" y="84" fill="#8E94A0" font-size="10.5">Env Depth +0.42 • KeyTrk 0.5</text>
+    <text x="10" y="120" fill="#6E7480" font-size="10" font-family="Space Mono, monospace">Effect: lowpass</text>
+    <circle cx="0" cy="46" r="5" fill="#121316" stroke="#F26B1D" stroke-width="2"/>
+    <circle cx="0" cy="64" r="5" fill="#121316" stroke="#F26B1D" stroke-width="2"/>
+    <circle cx="0" cy="96" r="5" fill="#121316" stroke="#A855F7" stroke-width="2"/>
+    <circle cx="0" cy="116" r="5" fill="#121316" stroke="#22C55E" stroke-width="2"/>
+    <circle cx="210" cy="56" r="5" fill="#F26B1D"/>
+  </g>
+
+  <!-- Virtual Boundary Output Node -->
+  <g transform="translate(932, 278)" filter="url(#node-shadow)">
+    <rect width="144" height="96" rx="6" fill="#181A20" stroke="#F26B1D" stroke-dasharray="4 3"/>
+    <rect width="144" height="24" rx="6" fill="#2A201B"/>
+    <text x="10" y="17" fill="#FDBA74" font-size="11.5" font-weight="600">Subgraph Output</text>
+    <text x="10" y="54" fill="#8E94A0" font-size="10.5">audio_out → Root</text>
+    <circle cx="0" cy="52" r="5" fill="#121316" stroke="#F26B1D" stroke-width="2"/>
+  </g>
+
+  <!-- Internal LFO & Mod Env Nodes -->
+  <g transform="translate(290, 560)" filter="url(#node-shadow)">
+    <rect width="220" height="96" rx="6" fill="#1C1E24" stroke="#A855F7"/>
+    <rect width="220" height="24" rx="6" fill="#271C33"/>
+    <rect width="220" height="3" rx="2" fill="#A855F7"/>
+    <text x="10" y="17" fill="#F2F4F8" font-size="12" font-weight="600">LFO 1 • Sine</text>
+    <text x="10" y="56" fill="#C084FC" font-size="11">Rate 3.5 Hz • Depth 0.25</text>
+    <text x="10" y="78" fill="#6E7480" font-size="10" font-family="Space Mono, monospace">Scope: Voice</text>
+    <circle cx="220" cy="50" r="5" fill="#A855F7"/>
+  </g>
+
+  <g transform="translate(626, 560)" filter="url(#node-shadow)">
+    <rect width="210" height="96" rx="6" fill="#1C1E24" stroke="#22C55E"/>
+    <rect width="210" height="24" rx="6" fill="#182A21"/>
+    <rect width="210" height="3" rx="2" fill="#22C55E"/>
+    <text x="10" y="17" fill="#F2F4F8" font-size="12" font-weight="600">Modulation Env (ADSR 2)</text>
+    <text x="10" y="56" fill="#4ADE80" font-size="11">A 0.02s • D 0.40s • S 0.20</text>
+    <text x="10" y="78" fill="#6E7480" font-size="10" font-family="Space Mono, monospace">Target: Filter Cutoff</text>
+    <circle cx="210" cy="50" r="5" fill="#22C55E"/>
+  </g>
+
+  <!-- Right Inspector -->
+  <rect x="1128" y="90" width="312" height="782" fill="#16181D"/>
+  <line x1="1128" y1="90" x2="1128" y2="872" stroke="#26282E"/>
+  <g transform="translate(1144, 112)" font-size="12">
+    <text x="0" y="14" fill="#F2F4F8" font-size="14" font-weight="600">SynthRack Shared Settings</text>
+    <text x="0" y="34" fill="#8E94A0" font-size="11">Inherited by all internal oscillators on export &amp; DSP</text>
+    <text x="0" y="64" fill="#C4C9D4">Master Rack Volume</text>
+    <rect x="0" y="72" width="280" height="28" rx="4" fill="#121316" stroke="#32353E"/>
+    <text x="10" y="90" fill="#F2F4F8" font-family="Space Mono, monospace">0.0 dB</text>
+    <text x="0" y="122" fill="#C4C9D4">Legato / Glide Mode</text>
+    <rect x="0" y="130" width="280" height="28" rx="4" fill="#121316" stroke="#32353E"/>
+    <text x="10" y="148" fill="#F2F4F8">legato (0.08 s)</text>
+    <text x="0" y="180" fill="#C4C9D4">Trigger</text>
+    <rect x="0" y="188" width="280" height="28" rx="4" fill="#121316" stroke="#32353E"/>
+    <text x="10" y="206" fill="#F2F4F8">attack</text>
+    <rect x="0" y="240" width="280" height="34" rx="4" fill="#271C33" stroke="#A855F7"/>
+    <text x="140" y="261" fill="#E9D5FF" font-weight="600" text-anchor="middle">Switch to 3-Column Synth View</text>
+  </g>
+
+  <!-- StatusBar -->
+  <rect x="0" y="872" width="1440" height="28" fill="#141518"/>
+  <line x1="0" y1="872" x2="1440" y2="872" stroke="#26282E"/>
+  <text x="16" y="890" fill="#8E94A0" font-size="11.5">Mockup 03 — Subgrafo (Drill-Down) com fronteiras virtuais e herança de parâmetros do Decent Sampler</text>
+</svg>

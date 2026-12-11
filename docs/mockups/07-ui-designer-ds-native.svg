@@ -1,0 +1,249 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Jost, 'Segoe UI', sans-serif">
+  <defs>
+    <filter id="ds-shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.7"/>
+    </filter>
+    <linearGradient id="ds-backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#221E1C"/>
+      <stop offset="50%" stop-color="#1A1818"/>
+      <stop offset="100%" stop-color="#131416"/>
+    </linearGradient>
+    <radialGradient id="ds-glow" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0%" stop-color="#3E2A20" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#181718" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#0E0F12"/>
+      <rect width="8" height="8" fill="#121419"/>
+      <rect x="8" y="8" width="8" height="8" fill="#121419"/>
+    </pattern>
+  </defs>
+
+  <rect width="1440" height="900" fill="#121316"/>
+  <!-- TitleBar -->
+  <rect x="0" y="0" width="1440" height="44" fill="#141518"/>
+  <line x1="0" y1="44" x2="1440" y2="44" stroke="#26282E"/>
+  <text x="18" y="28" fill="#F26B1D" font-size="16" font-weight="600">decent sampler editor</text>
+  <g transform="translate(500, 0)" font-size="13">
+    <text x="16" y="27" fill="#8E94A0">1. Libraries</text>
+    <text x="116" y="27" fill="#8E94A0">2. Sampling</text>
+    <text x="214" y="27" fill="#8E94A0">3. Node Map</text>
+    <text x="316" y="27" fill="#F2F4F8" font-weight="600">4. UI Designer</text>
+    <rect x="310" y="42" width="96" height="2" fill="#F26B1D"/>
+    <text x="424" y="27" fill="#8E94A0">5. Code Editor</text>
+  </g>
+
+  <!-- LEFT DOCK: PRESETS SIDEBAR (216px, RESTORED!) -->
+  <rect x="0" y="44" width="216" height="828" fill="#141518"/>
+  <line x1="216" y1="44" x2="216" y2="872" stroke="#26282E"/>
+  <text x="14" y="68" fill="#F2F4F8" font-size="13" font-weight="600">Presets</text>
+  <rect x="148" y="52" width="26" height="24" rx="4" fill="#202228" stroke="#32353E"/>
+  <text x="161" y="68" fill="#E6E9F0" text-anchor="middle">+</text>
+  <rect x="178" y="52" width="26" height="24" rx="4" fill="#202228" stroke="#32353E"/>
+  <text x="191" y="68" fill="#E6E9F0" text-anchor="middle">-</text>
+  <rect x="10" y="86" width="196" height="28" rx="4" fill="#F26B1D"/>
+  <text x="20" y="104" fill="#FFFFFF" font-size="12.5" font-weight="600">Grand Piano Studio</text>
+  <text x="20" y="132" fill="#8E94A0" font-size="12.5">Intimate Felt</text>
+  <text x="20" y="156" fill="#8E94A0" font-size="12.5">Concert Hall</text>
+
+  <!-- CENTER TOP TOOLBAR (Clean, NO element-insert clutter!) -->
+  <rect x="216" y="44" width="896" height="44" fill="#16181D"/>
+  <line x1="216" y1="88" x2="1112" y2="88" stroke="#26282E"/>
+  <g transform="translate(230, 52)" font-size="12">
+    <rect x="0" y="0" width="98" height="28" rx="4" fill="#22252C" stroke="#F26B1D"/>
+    <text x="49" y="18" fill="#F2F4F8" font-weight="600" text-anchor="middle">&lt;tab&gt; main</text>
+    <rect x="104" y="0" width="52" height="28" rx="4" fill="#1C1E24" stroke="#2D3039"/>
+    <text x="130" y="18" fill="#8E94A0" text-anchor="middle">+ Tab</text>
+
+    <!-- Edit Mode vs Live Preview -->
+    <rect x="260" y="0" width="166" height="28" rx="4" fill="#121316" stroke="#32353E"/>
+    <rect x="262" y="2" width="78" height="24" rx="3" fill="#F26B1D"/>
+    <text x="301" y="18" fill="#FFFFFF" font-weight="600" text-anchor="middle">Edit Mode</text>
+    <text x="382" y="18" fill="#8E94A0" text-anchor="middle">Live Preview</text>
+
+    <rect x="646" y="0" width="108" height="28" rx="4" fill="#202228" stroke="#32353E"/>
+    <text x="700" y="18" fill="#C4C9D4" text-anchor="middle">Snap Grid 4px</text>
+    <rect x="762" y="0" width="106" height="28" rx="4" fill="#202228" stroke="#32353E"/>
+    <text x="815" y="18" fill="#C4C9D4" text-anchor="middle">-  100%  +</text>
+  </g>
+
+  <!-- CENTER STAGE: AUTHENTIC DECENT SAMPLER PLAYER REPLICA (x=216..1112, y=88..872) -->
+  <rect x="216" y="88" width="896" height="784" fill="url(#checker)"/>
+
+  <!-- Realistic Decent Sampler Window Shell (812px wide centered at x=258, y=218) -->
+  <g transform="translate(258, 206)" filter="url(#ds-shadow)">
+    <!-- 1. AUTHENTIC DECENT SAMPLER PLAYER HEADER BAR (812 x 36) -->
+    <rect x="0" y="0" width="812" height="36" rx="4" fill="#1D1E22" stroke="#2E3038"/>
+    <text x="16" y="23" fill="#9AA0AD" font-size="11" font-weight="600" letter-spacing="0.6">FILE</text>
+    <!-- Preset Selector Box in center of DS Header -->
+    <rect x="226" y="5" width="360" height="26" rx="3" fill="#121316" stroke="#2D303A"/>
+    <text x="242" y="22" fill="#8E94A0" font-size="12">‹</text>
+    <text x="406" y="22" fill="#E6E9F0" font-size="12" text-anchor="middle">Grand Piano Studio</text>
+    <text x="570" y="22" fill="#8E94A0" font-size="12" text-anchor="end">›</text>
+    <text x="642" y="23" fill="#9AA0AD" font-size="11" font-weight="600">BROWSE</text>
+    <text x="708" y="23" fill="#9AA0AD" font-size="11" font-weight="600">MIDI</text>
+    <text x="760" y="22" fill="#9AA0AD" font-size="11">VOL</text>
+
+    <!-- 2. EDITABLE DECENT SAMPLER <ui width="812" height="375"> CANVAS -->
+    <g transform="translate(0, 36)">
+      <rect width="812" height="375" fill="url(#ds-backdrop)"/>
+      <rect width="812" height="375" fill="url(#ds-glow)"/>
+
+      <!-- Instrument Artwork Header -->
+      <text x="44" y="48" fill="#F2EDE8" font-size="22" font-weight="500" letter-spacing="3.5">GRAND PIANO</text>
+      <text x="45" y="66" fill="#C49A76" font-size="10.5" letter-spacing="2.2">STUDIO EDITION</text>
+
+      <!-- DS <menu> selector top right -->
+      <rect x="614" y="34" width="154" height="26" rx="3" fill="#141312" fill-opacity="0.85" stroke="#5A4C40"/>
+      <text x="626" y="51" fill="#EAE2DA" font-size="11.5">Close + Room Mix</text>
+      <polyline points="750 45 755 50 760 45" fill="none" stroke="#C49A76" stroke-width="1.5"/>
+
+      <!-- Real Decent Sampler Controls inside UI (3 customized DS knobs + button + label) -->
+      <!-- Knob 1: Tone (selected with guides!) -->
+      <g transform="translate(88, 124)">
+        <line x1="38" y1="-124" x2="38" y2="251" stroke="#38BDF8" stroke-dasharray="3 3" stroke-width="1"/>
+        <text x="38" y="-8" fill="#EAE2DA" font-size="11" letter-spacing="1" text-anchor="middle">TONE</text>
+        <path d="M12 58 A30 30 0 1 1 64 58" fill="none" stroke="#322C28" stroke-width="4" stroke-linecap="round"/>
+        <path d="M12 58 A30 30 0 1 1 56 16" fill="none" stroke="#E07A38" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="38" cy="40" r="21" fill="#201D1B" stroke="#4D423A" stroke-width="1.5"/>
+        <line x1="38" y1="40" x2="50" y2="25" stroke="#F5EDE6" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="38" y="84" fill="#9A8F85" font-size="10" font-family="Space Mono, monospace" text-anchor="middle">4.8 kHz</text>
+        <!-- Selection Box -->
+        <rect x="-4" y="-22" width="84" height="114" fill="none" stroke="#38BDF8" stroke-width="1.4"/>
+        <rect x="-7" y="-25" width="6" height="6" fill="#FFFFFF" stroke="#38BDF8"/>
+        <rect x="77" y="-25" width="6" height="6" fill="#FFFFFF" stroke="#38BDF8"/>
+        <rect x="-7" y="89" width="6" height="6" fill="#FFFFFF" stroke="#38BDF8"/>
+        <rect x="77" y="89" width="6" height="6" fill="#FFFFFF" stroke="#38BDF8"/>
+      </g>
+
+      <!-- Knob 2: Attack (Custom Filmstrip Skin look) -->
+      <g transform="translate(232, 124)">
+        <text x="38" y="-8" fill="#EAE2DA" font-size="11" letter-spacing="1" text-anchor="middle">ATTACK</text>
+        <circle cx="38" cy="40" r="28" fill="#181615" stroke="#6E5A49" stroke-width="2"/>
+        <circle cx="38" cy="40" r="22" fill="#2A2522"/>
+        <circle cx="38" cy="22" r="2.5" fill="#E07A38"/>
+        <text x="38" y="84" fill="#9A8F85" font-size="10" font-family="Space Mono, monospace" text-anchor="middle">0.01 s</text>
+      </g>
+
+      <!-- Knob 3: Reverb -->
+      <g transform="translate(376, 124)">
+        <text x="38" y="-8" fill="#EAE2DA" font-size="11" letter-spacing="1" text-anchor="middle">SPACE</text>
+        <path d="M12 58 A30 30 0 1 1 64 58" fill="none" stroke="#322C28" stroke-width="4" stroke-linecap="round"/>
+        <path d="M12 58 A30 30 0 0 1 38 10" fill="none" stroke="#E07A38" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="38" cy="40" r="21" fill="#201D1B" stroke="#4D423A" stroke-width="1.5"/>
+        <line x1="38" y1="40" x2="38" y2="21" stroke="#F5EDE6" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="38" y="84" fill="#9A8F85" font-size="10" font-family="Space Mono, monospace" text-anchor="middle">48 %</text>
+      </g>
+
+      <!-- Knob 4: Compression (DS 1.43.3) -->
+      <g transform="translate(520, 124)">
+        <text x="38" y="-8" fill="#EAE2DA" font-size="11" letter-spacing="1" text-anchor="middle">PUNCH</text>
+        <path d="M12 58 A30 30 0 1 1 64 58" fill="none" stroke="#322C28" stroke-width="4" stroke-linecap="round"/>
+        <path d="M12 58 A30 30 0 0 1 28 12" fill="none" stroke="#E07A38" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="38" cy="40" r="21" fill="#201D1B" stroke="#4D423A" stroke-width="1.5"/>
+        <line x1="38" y1="40" x2="26" y2="25" stroke="#F5EDE6" stroke-width="2.2" stroke-linecap="round"/>
+        <text x="38" y="84" fill="#9A8F85" font-size="10" font-family="Space Mono, monospace" text-anchor="middle">-12 dB</text>
+      </g>
+
+      <!-- Minimal Button State -->
+      <rect x="652" y="148" width="112" height="30" rx="3" fill="#2E2018" stroke="#E07A38"/>
+      <text x="708" y="167" fill="#F5EDE6" font-size="11" font-weight="600" text-anchor="middle">PEDAL NOISE</text>
+
+      <!-- 3. AUTHENTIC DECENT SAMPLER PITCH/MOD WHEELS + KEYBOARD AT BOTTOM OF PLAYER! -->
+      <g transform="translate(0, 295)">
+        <rect width="812" height="80" fill="#121316"/>
+        <!-- Pitch & Mod Wheels on Left -->
+        <rect x="12" y="10" width="18" height="60" rx="2" fill="#1C1D22" stroke="#32353E"/>
+        <rect x="14" y="36" width="14" height="6" rx="1" fill="#8E94A0"/>
+        <rect x="36" y="10" width="18" height="60" rx="2" fill="#1C1D22" stroke="#32353E"/>
+        <rect x="38" y="48" width="14" height="6" rx="1" fill="#F26B1D"/>
+        <!-- Full Piano Keys -->
+        <rect x="64" y="6" width="740" height="68" fill="#E8E5DF"/>
+        <rect x="64" y="6" width="38" height="68" fill="#EF4444" fill-opacity="0.45"/>
+        <g fill="#171615">
+          <rect x="78" y="6" width="10" height="40"/><rect x="96" y="6" width="10" height="40"/>
+          <rect x="132" y="6" width="10" height="40"/><rect x="150" y="6" width="10" height="40"/><rect x="168" y="6" width="10" height="40"/>
+          <rect x="204" y="6" width="10" height="40"/><rect x="222" y="6" width="10" height="40"/>
+          <rect x="258" y="6" width="10" height="40"/><rect x="276" y="6" width="10" height="40"/><rect x="294" y="6" width="10" height="40"/>
+          <rect x="330" y="6" width="10" height="40"/><rect x="348" y="6" width="10" height="40"/>
+          <rect x="384" y="6" width="10" height="40"/><rect x="402" y="6" width="10" height="40"/><rect x="420" y="6" width="10" height="40"/>
+          <rect x="456" y="6" width="10" height="40"/><rect x="474" y="6" width="10" height="40"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- RIGHT DOCK: INSPECTOR | EXPLORER | ASSETS (ASSETS ACTIVE WITH ICON PALETTE!) -->
+  <rect x="1112" y="44" width="328" height="828" fill="#16181D"/>
+  <line x1="1112" y1="44" x2="1112" y2="872" stroke="#26282E"/>
+  <g transform="translate(1130, 62)" font-size="12.5">
+    <text x="0" y="14" fill="#8E94A0">Inspector</text>
+    <text x="86" y="14" fill="#8E94A0">Explorer</text>
+    <text x="168" y="14" fill="#F2F4F8" font-weight="600">Assets</text>
+    <rect x="162" y="22" width="52" height="2" fill="#F26B1D"/>
+
+    <text x="0" y="52" fill="#8E94A0" font-size="11" font-weight="600" letter-spacing="0.6">DECENT SAMPLER CONTROLS (CLICK TO INSERT)</text>
+
+    <!-- 2-Column Icon Palette Grid -->
+    <g transform="translate(0, 64)" font-size="11.5">
+      <!-- Row 1: Knob & Slider -->
+      <rect x="0" y="0" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <circle cx="22" cy="24" r="9" fill="none" stroke="#F26B1D" stroke-width="1.8"/>
+      <line x1="22" y1="24" x2="27" y2="19" stroke="#F26B1D" stroke-width="1.8"/>
+      <text x="40" y="28" fill="#E6E9F0">Knob / Control</text>
+
+      <rect x="150" y="0" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <line x1="170" y1="14" x2="170" y2="34" stroke="#F26B1D" stroke-width="1.8"/>
+      <line x1="164" y1="21" x2="176" y2="21" stroke="#F26B1D" stroke-width="2"/>
+      <text x="188" y="28" fill="#E6E9F0">Slider</text>
+
+      <!-- Row 2: Button & Label -->
+      <rect x="0" y="56" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <rect x="13" y="72" width="18" height="14" rx="3" fill="none" stroke="#38BDF8" stroke-width="1.6"/>
+      <text x="40" y="84" fill="#E6E9F0">Button</text>
+
+      <rect x="150" y="56" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <text x="170" y="86" fill="#38BDF8" font-size="16" font-weight="600" text-anchor="middle">T</text>
+      <text x="188" y="84" fill="#E6E9F0">Label</text>
+
+      <!-- Row 3: Menu & XY Pad -->
+      <rect x="0" y="112" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <rect x="13" y="128" width="18" height="14" rx="2" fill="none" stroke="#C4C9D4" stroke-width="1.5"/>
+      <text x="40" y="140" fill="#E6E9F0">Dropdown Menu</text>
+
+      <rect x="150" y="112" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <rect x="162" y="126" width="16" height="16" rx="2" fill="none" stroke="#A855F7" stroke-width="1.6"/>
+      <circle cx="172" cy="132" r="2.5" fill="#A855F7"/>
+      <text x="188" y="140" fill="#E6E9F0">XY Pad</text>
+
+      <!-- Row 4: Oscilloscope & Keyboard -->
+      <rect x="0" y="168" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <polyline points="12 192 17 192 20 185 24 199 27 192 31 192" fill="none" stroke="#22C55E" stroke-width="1.6"/>
+      <text x="40" y="196" fill="#E6E9F0">Oscilloscope</text>
+
+      <rect x="150" y="168" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <rect x="161" y="184" width="18" height="14" rx="2" fill="none" stroke="#C4C9D4" stroke-width="1.5"/>
+      <line x1="167" y1="184" x2="167" y2="193" stroke="#C4C9D4"/><line x1="173" y1="184" x2="173" y2="193" stroke="#C4C9D4"/>
+      <text x="188" y="196" fill="#E6E9F0">Keyboard Zone</text>
+
+      <!-- Row 5: Image / Filmstrip & Rectangle / Line -->
+      <rect x="0" y="224" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <rect x="13" y="239" width="18" height="16" rx="2" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+      <text x="40" y="252" fill="#E6E9F0">Image / Multi</text>
+
+      <rect x="150" y="224" width="142" height="48" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <rect x="162" y="239" width="16" height="16" rx="2" fill="none" stroke="#8E94A0" stroke-width="1.5"/>
+      <text x="188" y="252" fill="#E6E9F0">Rect / Line</text>
+    </g>
+
+    <line x1="0" y1="352" x2="292" y2="352" stroke="#26282E"/>
+    <text x="0" y="376" fill="#8E94A0" font-size="11" font-weight="600" letter-spacing="0.6">PROJECT IMAGE &amp; FILMSTRIP ASSETS</text>
+    <rect x="0" y="390" width="292" height="36" rx="4" fill="#121316" stroke="#2D3039"/>
+    <text x="12" y="412" fill="#E6E9F0" font-size="11.5">bg_piano_studio.png (812x375)</text>
+    <rect x="0" y="432" width="292" height="36" rx="4" fill="#121316" stroke="#2D3039"/>
+    <text x="12" y="454" fill="#E6E9F0" font-size="11.5">vintage_knob_31f.png (Filmstrip)</text>
+  </g>
+
+  <rect x="0" y="872" width="1440" height="28" fill="#141518"/>
+  <text x="16" y="890" fill="#8E94A0" font-size="11.5">Mockup 07 — UI Designer replicando o layout oficial do Decent Sampler + Coluna Presets à esquerda + Inserção por ícones na aba Assets</text>
+</svg>

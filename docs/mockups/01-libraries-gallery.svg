@@ -1,0 +1,317 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Jost, 'Segoe UI', sans-serif">
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <linearGradient id="thumb-piano" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#221D1A"/>
+      <stop offset="100%" stop-color="#141518"/>
+    </linearGradient>
+    <linearGradient id="thumb-synth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#231628"/>
+      <stop offset="100%" stop-color="#141518"/>
+    </linearGradient>
+    <linearGradient id="thumb-strings" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#162226"/>
+      <stop offset="100%" stop-color="#141518"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main Window Frame -->
+  <rect width="1440" height="900" fill="#121316"/>
+
+  <!-- TitleBar (44dp) -->
+  <rect x="0" y="0" width="1440" height="44" fill="#141518"/>
+  <line x1="0" y1="44" x2="1440" y2="44" stroke="#26282E" stroke-width="1"/>
+  <text x="18" y="28" fill="#F26B1D" font-size="16" font-weight="600" letter-spacing="-0.2">decent sampler editor</text>
+
+  <!-- MenuBar -->
+  <g font-size="13" fill="#C4C9D4">
+    <text x="206" y="27">File</text>
+    <text x="242" y="27">Edit</text>
+    <text x="280" y="27">View</text>
+    <text x="324" y="27">Export</text>
+    <text x="378" y="27">Help</text>
+  </g>
+
+  <!-- WorkspaceSwitcher -->
+  <g transform="translate(500, 0)" font-size="13">
+    <text x="16" y="27" fill="#F2F4F8" font-weight="600">1. Libraries</text>
+    <rect x="12" y="42" width="76" height="2" fill="#F26B1D"/>
+    <text x="116" y="27" fill="#8E94A0">2. Sampling</text>
+    <text x="214" y="27" fill="#8E94A0">3. Node Map</text>
+    <text x="316" y="27" fill="#8E94A0">4. UI Designer</text>
+    <text x="424" y="27" fill="#8E94A0">5. Code Editor</text>
+  </g>
+
+  <!-- Settings gear + Win Controls -->
+  <g stroke="#9AA0AD" stroke-width="1.5" fill="none">
+    <circle cx="1276" cy="22" r="4.5"/>
+    <circle cx="1276" cy="22" r="1.5"/>
+    <line x1="1316" y1="22" x2="1328" y2="22"/>
+    <rect x="1363" y="17" width="10" height="10" rx="1"/>
+    <line x1="1409" y1="17" x2="1419" y2="27"/>
+    <line x1="1419" y1="17" x2="1409" y2="27"/>
+  </g>
+
+  <!-- Body Split: Center Gallery + Right Details Sidebar -->
+  <!-- Gallery Main Area (x=0..1110, y=44..872) -->
+  <g transform="translate(24, 64)">
+    <!-- Gallery Header & Toolbar -->
+    <text x="0" y="24" fill="#F2F4F8" font-size="22" font-weight="600">Instrument Libraries</text>
+    <text x="0" y="44" fill="#8E94A0" font-size="12">Mockup 01 — Galeria visual com miniaturas renderizadas da UI, templates e importacao XML/zip (.dspreset / .dslibrary)</text>
+
+    <!-- Search + Sort + Filter + Import XML + New Library -->
+    <g transform="translate(0, 62)">
+      <rect x="0" y="0" width="320" height="34" rx="4" fill="#181A1F" stroke="#2D3039" stroke-width="1"/>
+      <circle cx="16" cy="17" r="5" fill="none" stroke="#8E94A0" stroke-width="1.5"/>
+      <line x1="19.5" y1="20.5" x2="23" y2="24" stroke="#8E94A0" stroke-width="1.5"/>
+      <text x="34" y="21" fill="#8E94A0" font-size="13">Search libraries by name or tag...</text>
+
+      <!-- Sort Dropdown -->
+      <rect x="332" y="0" width="150" height="34" rx="4" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/>
+      <text x="344" y="21" fill="#C4C9D4" font-size="13">Sort: Recent</text>
+      <polyline points="462 15 467 20 472 15" fill="none" stroke="#8E94A0" stroke-width="1.5"/>
+
+      <!-- Category Pills -->
+      <rect x="494" y="0" width="54" height="34" rx="4" fill="#2A201B" stroke="#F26B1D" stroke-width="1"/>
+      <text x="521" y="21" fill="#F26B1D" font-size="12" font-weight="600" text-anchor="middle">All</text>
+      <rect x="554" y="0" width="76" height="34" rx="4" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/>
+      <text x="592" y="21" fill="#8E94A0" font-size="12" text-anchor="middle">Samples</text>
+      <rect x="636" y="0" width="66" height="34" rx="4" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/>
+      <text x="669" y="21" fill="#8E94A0" font-size="12" text-anchor="middle">Synth</text>
+
+      <!-- Import XML Button -->
+      <rect x="756" y="0" width="164" height="34" rx="4" fill="#1C1E24" stroke="#38BDF8" stroke-width="1"/>
+      <path d="M774 11V20M770 16L774 20L778 16M768 23H780" fill="none" stroke="#38BDF8" stroke-width="1.5"/>
+      <text x="788" y="21" fill="#E6E9F0" font-size="13" font-weight="500">Import XML / Bundle</text>
+
+      <!-- + New Library CTA -->
+      <rect x="930" y="0" width="136" height="34" rx="4" fill="#F26B1D"/>
+      <line x1="946" y1="17" x2="956" y2="17" stroke="#FFFFFF" stroke-width="2"/>
+      <line x1="951" y1="12" x2="951" y2="22" stroke="#FFFFFF" stroke-width="2"/>
+      <text x="964" y="21" fill="#FFFFFF" font-size="13" font-weight="600">New Library</text>
+    </g>
+
+    <!-- Gallery Grid (3 columns x 2 rows) -->
+    <!-- Card 1 (Selected): Grand Piano Studio -->
+    <g transform="translate(0, 118)" filter="url(#shadow)">
+      <rect x="0" y="0" width="340" height="278" rx="6" fill="#181A1F" stroke="#F26B1D" stroke-width="2"/>
+      <!-- Mini UI Preview (812:375 aspect) -->
+      <rect x="12" y="12" width="316" height="146" rx="4" fill="url(#thumb-piano)" stroke="#2E313B" stroke-width="1"/>
+      <text x="26" y="34" fill="#E6E9F0" font-size="11" font-weight="600">GRAND PIANO STUDIO</text>
+      <!-- Mini Knobs in thumbnail -->
+      <g transform="translate(36, 48)">
+        <circle cx="24" cy="24" r="16" fill="#121316" stroke="#32353E" stroke-width="2"/>
+        <path d="M12 32 A16 16 0 1 1 36 32" fill="none" stroke="#F26B1D" stroke-width="2.5"/>
+        <line x1="24" y1="24" x2="32" y2="14" stroke="#F2F4F8" stroke-width="1.8"/>
+        <text x="24" y="52" fill="#8E94A0" font-size="9" text-anchor="middle">TONE</text>
+
+        <circle cx="94" cy="24" r="16" fill="#121316" stroke="#32353E" stroke-width="2"/>
+        <path d="M82 32 A16 16 0 0 1 102 10" fill="none" stroke="#F26B1D" stroke-width="2.5"/>
+        <text x="94" y="52" fill="#8E94A0" font-size="9" text-anchor="middle">REVERB</text>
+
+        <circle cx="164" cy="24" r="16" fill="#121316" stroke="#32353E" stroke-width="2"/>
+        <path d="M152 32 A16 16 0 0 1 168 9" fill="none" stroke="#38BDF8" stroke-width="2.5"/>
+        <text x="164" y="52" fill="#8E94A0" font-size="9" text-anchor="middle">CLOSE MIC</text>
+
+        <circle cx="234" cy="24" r="16" fill="#121316" stroke="#32353E" stroke-width="2"/>
+        <path d="M222 32 A16 16 0 0 1 245 14" fill="none" stroke="#A855F7" stroke-width="2.5"/>
+        <text x="234" y="52" fill="#8E94A0" font-size="9" text-anchor="middle">HALL</text>
+      </g>
+      <!-- Mini keyboard strip -->
+      <rect x="22" y="122" width="296" height="24" rx="2" fill="#E6E9F0"/>
+      <g fill="#16181D">
+        <rect x="34" y="122" width="7" height="14"/><rect x="46" y="122" width="7" height="14"/>
+        <rect x="70" y="122" width="7" height="14"/><rect x="82" y="122" width="7" height="14"/><rect x="94" y="122" width="7" height="14"/>
+        <rect x="118" y="122" width="7" height="14"/><rect x="130" y="122" width="7" height="14"/>
+        <rect x="154" y="122" width="7" height="14"/><rect x="166" y="122" width="7" height="14"/><rect x="178" y="122" width="7" height="14"/>
+        <rect x="202" y="122" width="7" height="14"/><rect x="214" y="122" width="7" height="14"/>
+        <rect x="238" y="122" width="7" height="14"/><rect x="250" y="122" width="7" height="14"/><rect x="262" y="122" width="7" height="14"/>
+      </g>
+      <!-- Card Metadata -->
+      <text x="16" y="184" fill="#F2F4F8" font-size="15" font-weight="600">Grand Piano Studio</text>
+      <rect x="242" y="168" width="84" height="20" rx="3" fill="#2A201B" stroke="#F26B1D" stroke-width="1"/>
+      <text x="284" y="182" fill="#F26B1D" font-size="10" font-weight="600" text-anchor="middle">SELECTED</text>
+      <text x="16" y="206" fill="#8E94A0" font-size="12" font-family="Space Mono, monospace">3 Groups • 2 Buses • 5 FX • 48 Zones</text>
+      <text x="16" y="226" fill="#6E7480" font-size="11">Modified: 2026-11-29 10:15</text>
+      <!-- Card Quick Actions -->
+      <line x1="12" y1="238" x2="328" y2="238" stroke="#26282E" stroke-width="1"/>
+      <rect x="14" y="246" width="136" height="24" rx="4" fill="#F26B1D"/>
+      <text x="82" y="262" fill="#FFFFFF" font-size="11.5" font-weight="600" text-anchor="middle">Open in Studio</text>
+      <rect x="158" y="246" width="82" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="199" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Export</text>
+      <rect x="248" y="246" width="78" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="287" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Duplicate</text>
+    </g>
+
+    <!-- Card 2: Analog Poly Lead (Synth) -->
+    <g transform="translate(362, 118)" filter="url(#shadow)">
+      <rect x="0" y="0" width="340" height="278" rx="6" fill="#181A1F" stroke="#2B2E38" stroke-width="1"/>
+      <rect x="12" y="12" width="316" height="146" rx="4" fill="url(#thumb-synth)" stroke="#2E313B" stroke-width="1"/>
+      <rect x="26" y="28" width="130" height="62" rx="3" fill="#121316" stroke="#3A2847"/>
+      <polyline points="34 70 64 42 64 76 96 42 96 76 128 42 128 76 146 56" fill="none" stroke="#A855F7" stroke-width="2"/>
+      <rect x="170" y="28" width="144" height="62" rx="3" fill="#121316" stroke="#2A2D36"/>
+      <circle cx="204" cy="59" r="14" fill="none" stroke="#F26B1D" stroke-width="2.5"/>
+      <circle cx="244" cy="59" r="14" fill="none" stroke="#38BDF8" stroke-width="2.5"/>
+      <circle cx="284" cy="59" r="14" fill="none" stroke="#22C55E" stroke-width="2.5"/>
+      <rect x="26" y="102" width="288" height="40" rx="3" fill="#121316" stroke="#2A2D36"/>
+      <polyline points="36 132 58 110 88 122 180 122 216 132" fill="none" stroke="#22C55E" stroke-width="2"/>
+      <text x="16" y="184" fill="#F2F4F8" font-size="15" font-weight="600">Analog Poly Lead</text>
+      <rect x="258" y="168" width="68" height="20" rx="3" fill="#271C33" stroke="#A855F7" stroke-width="1"/>
+      <text x="292" y="182" fill="#C084FC" font-size="10" font-weight="600" text-anchor="middle">SYNTH</text>
+      <text x="16" y="206" fill="#8E94A0" font-size="12" font-family="Space Mono, monospace">1 SynthRack • 3 Osc • 2 LFOs</text>
+      <text x="16" y="226" fill="#6E7480" font-size="11">Modified: 2026-11-28 21:40</text>
+      <line x1="12" y1="238" x2="328" y2="238" stroke="#26282E" stroke-width="1"/>
+      <rect x="14" y="246" width="136" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="82" y="262" fill="#E6E9F0" font-size="11.5" font-weight="500" text-anchor="middle">Open in Studio</text>
+      <rect x="158" y="246" width="82" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="199" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Export</text>
+      <rect x="248" y="246" width="78" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="287" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Duplicate</text>
+    </g>
+
+    <!-- Card 3: Cinematic Strings -->
+    <g transform="translate(724, 118)" filter="url(#shadow)">
+      <rect x="0" y="0" width="340" height="278" rx="6" fill="#181A1F" stroke="#2B2E38" stroke-width="1"/>
+      <rect x="12" y="12" width="316" height="146" rx="4" fill="url(#thumb-strings)" stroke="#2E313B" stroke-width="1"/>
+      <text x="28" y="34" fill="#7DD3FC" font-size="11" font-weight="600">CINEMATIC STRINGS</text>
+      <rect x="28" y="48" width="130" height="86" rx="3" fill="#121316" stroke="#2B424D"/>
+      <circle cx="98" cy="88" r="7" fill="#38BDF8"/>
+      <line x1="28" y1="88" x2="158" y2="88" stroke="#2B424D" stroke-width="1"/>
+      <line x1="98" y1="48" x2="98" y2="134" stroke="#2B424D" stroke-width="1"/>
+      <text x="36" y="124" fill="#8E94A0" font-size="9">DYNAMICS / EXP XY</text>
+      <g fill="#22C55E">
+        <rect x="176" y="64" width="10" height="60" rx="2"/><rect x="196" y="48" width="10" height="76" rx="2"/>
+        <rect x="216" y="74" width="10" height="50" rx="2"/><rect x="236" y="54" width="10" height="70" rx="2"/>
+      </g>
+      <text x="16" y="184" fill="#F2F4F8" font-size="15" font-weight="600">Cinematic Strings</text>
+      <rect x="246" y="168" width="80" height="20" rx="3" fill="#162922" stroke="#22C55E" stroke-width="1"/>
+      <text x="286" y="182" fill="#4ADE80" font-size="10" font-weight="600" text-anchor="middle">IMPORTED</text>
+      <text x="16" y="206" fill="#8E94A0" font-size="12" font-family="Space Mono, monospace">4 Mic Layers • 3 Buses • 96 Zones</text>
+      <text x="16" y="226" fill="#6E7480" font-size="11">Modified: 2026-11-27 18:05</text>
+      <line x1="12" y1="238" x2="328" y2="238" stroke="#26282E" stroke-width="1"/>
+      <rect x="14" y="246" width="136" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="82" y="262" fill="#E6E9F0" font-size="11.5" font-weight="500" text-anchor="middle">Open in Studio</text>
+      <rect x="158" y="246" width="82" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="199" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Export</text>
+      <rect x="248" y="246" width="78" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="287" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Duplicate</text>
+    </g>
+
+    <!-- Row 2 Cards (4, 5, 6) -->
+    <!-- Card 4: Vintage Drum Kit -->
+    <g transform="translate(0, 418)" filter="url(#shadow)">
+      <rect x="0" y="0" width="340" height="278" rx="6" fill="#181A1F" stroke="#2B2E38" stroke-width="1"/>
+      <rect x="12" y="12" width="316" height="146" rx="4" fill="#13151A" stroke="#2E313B" stroke-width="1"/>
+      <g fill="#22252D" stroke="#3A3F4B" stroke-width="1">
+        <rect x="28" y="26" width="60" height="48" rx="4"/><rect x="98" y="26" width="60" height="48" rx="4"/>
+        <rect x="168" y="26" width="60" height="48" rx="4"/><rect x="238" y="26" width="60" height="48" rx="4"/>
+        <rect x="28" y="84" width="60" height="48" rx="4"/><rect x="98" y="84" width="60" height="48" rx="4"/>
+        <rect x="168" y="84" width="60" height="48" rx="4"/><rect x="238" y="84" width="60" height="48" rx="4"/>
+      </g>
+      <rect x="28" y="26" width="60" height="48" rx="4" fill="#321F16" stroke="#F26B1D"/>
+      <text x="16" y="184" fill="#F2F4F8" font-size="15" font-weight="600">Vintage Drum Kit</text>
+      <text x="16" y="206" fill="#8E94A0" font-size="12" font-family="Space Mono, monospace">8 Groups • Aux 1-4 • Choke Tags</text>
+      <text x="16" y="226" fill="#6E7480" font-size="11">Modified: 2026-11-26 14:22</text>
+      <line x1="12" y1="238" x2="328" y2="238" stroke="#26282E" stroke-width="1"/>
+      <rect x="14" y="246" width="136" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="82" y="262" fill="#E6E9F0" font-size="11.5" font-weight="500" text-anchor="middle">Open in Studio</text>
+      <rect x="158" y="246" width="82" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="199" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Export</text>
+      <rect x="248" y="246" width="78" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="287" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Duplicate</text>
+    </g>
+
+    <!-- Card 5: Nordic Felt (Fallback icon aesthetic when UI is empty) -->
+    <g transform="translate(362, 418)" filter="url(#shadow)">
+      <rect x="0" y="0" width="340" height="278" rx="6" fill="#181A1F" stroke="#2B2E38" stroke-width="1"/>
+      <rect x="12" y="12" width="316" height="146" rx="4" fill="#14161B" stroke="#2E313B" stroke-width="1"/>
+      <!-- Library Fallback Badge & Icon -->
+      <rect x="144" y="46" width="52" height="52" rx="10" fill="#1E2129" stroke="#323642"/>
+      <rect x="156" y="58" width="8" height="28" rx="1.5" fill="none" stroke="#F26B1D" stroke-width="2"/>
+      <rect x="167" y="58" width="8" height="28" rx="1.5" fill="none" stroke="#F26B1D" stroke-width="2"/>
+      <polygon points="178 60 185 58 188 85 181 87" fill="none" stroke="#F26B1D" stroke-width="2"/>
+      <text x="170" y="122" fill="#8E94A0" font-size="11" text-anchor="middle">No custom UI authored yet</text>
+      <text x="16" y="184" fill="#F2F4F8" font-size="15" font-weight="600">Nordic Felt Piano</text>
+      <text x="16" y="206" fill="#8E94A0" font-size="12" font-family="Space Mono, monospace">1 Group • 12 Zones • 2 FX</text>
+      <text x="16" y="226" fill="#6E7480" font-size="11">Modified: 2026-11-24 09:10</text>
+      <line x1="12" y1="238" x2="328" y2="238" stroke="#26282E" stroke-width="1"/>
+      <rect x="14" y="246" width="136" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="82" y="262" fill="#E6E9F0" font-size="11.5" font-weight="500" text-anchor="middle">Open in Studio</text>
+      <rect x="158" y="246" width="82" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="199" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Export</text>
+      <rect x="248" y="246" width="78" height="24" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="287" y="262" fill="#C4C9D4" font-size="11" text-anchor="middle">Duplicate</text>
+    </g>
+
+    <!-- Card 6: New From Template Tile -->
+    <g transform="translate(724, 418)">
+      <rect x="0" y="0" width="340" height="278" rx="6" fill="#141519" stroke="#32353E" stroke-width="1.5" stroke-dasharray="6 5"/>
+      <circle cx="170" cy="112" r="24" fill="#1E2028" stroke="#F26B1D" stroke-width="1.5"/>
+      <line x1="170" y1="101" x2="170" y2="123" stroke="#F26B1D" stroke-width="2.2"/>
+      <line x1="159" y1="112" x2="181" y2="112" stroke="#F26B1D" stroke-width="2.2"/>
+      <text x="170" y="158" fill="#E6E9F0" font-size="14" font-weight="600" text-anchor="middle">Create from Template or Import XML</text>
+      <text x="170" y="180" fill="#8E94A0" font-size="12" text-anchor="middle">Blank Sampler • Multi-Osc Synth • Multi-Bus Kit</text>
+      <rect x="64" y="206" width="212" height="32" rx="4" fill="#1C1E24" stroke="#32353E"/>
+      <text x="170" y="226" fill="#C4C9D4" font-size="12" text-anchor="middle">Open Template Chooser...</text>
+    </g>
+  </g>
+
+  <!-- Right Details & Operations Panel (x=1112..1440, y=44..872) -->
+  <rect x="1112" y="44" width="328" height="828" fill="#16181D"/>
+  <line x1="1112" y1="44" x2="1112" y2="872" stroke="#26282E" stroke-width="1"/>
+  <g transform="translate(1132, 68)">
+    <text x="0" y="18" fill="#8E94A0" font-size="11" font-weight="600" letter-spacing="0.8">SELECTED LIBRARY</text>
+    <text x="0" y="46" fill="#F2F4F8" font-size="20" font-weight="600">Grand Piano Studio</text>
+
+    <!-- Larger Thumbnail Preview -->
+    <rect x="0" y="64" width="288" height="133" rx="4" fill="url(#thumb-piano)" stroke="#2E313B"/>
+    <text x="144" y="126" fill="#C4C9D4" font-size="12" text-anchor="middle">Live UI Preview (812 x 375 px)</text>
+    <text x="144" y="144" fill="#8E94A0" font-size="10" font-family="Space Mono, monospace" text-anchor="middle">Auto-captured from DsInstrumentCanvas</text>
+
+    <!-- Stats Pills -->
+    <g transform="translate(0, 214)" font-size="12">
+      <text x="0" y="14" fill="#8E94A0">Created</text>
+      <text x="288" y="14" fill="#E6E9F0" font-family="Space Mono, monospace" text-anchor="end">2026-11-18</text>
+      <text x="0" y="38" fill="#8E94A0">Modified</text>
+      <text x="288" y="38" fill="#E6E9F0" font-family="Space Mono, monospace" text-anchor="end">2026-11-29 10:15</text>
+      <text x="0" y="62" fill="#8E94A0">DS Min Version</text>
+      <text x="288" y="62" fill="#22C55E" font-family="Space Mono, monospace" text-anchor="end">1.20.0 (Buses + FX)</text>
+    </g>
+
+    <line x1="0" y1="294" x2="288" y2="294" stroke="#26282E"/>
+
+    <!-- Rename Field -->
+    <text x="0" y="320" fill="#C4C9D4" font-size="12" font-weight="500">Library Name</text>
+    <rect x="0" y="330" width="204" height="32" rx="4" fill="#121316" stroke="#32353E"/>
+    <text x="10" y="350" fill="#F2F4F8" font-size="13">Grand Piano Studio</text>
+    <rect x="212" y="330" width="76" height="32" rx="4" fill="#22252C" stroke="#32353E"/>
+    <text x="250" y="350" fill="#E6E9F0" font-size="12" font-weight="500" text-anchor="middle">Rename</text>
+
+    <!-- Action Stack -->
+    <g transform="translate(0, 386)" font-size="13" font-weight="600">
+      <rect x="0" y="0" width="288" height="36" rx="4" fill="#F26B1D"/>
+      <text x="144" y="23" fill="#FFFFFF" text-anchor="middle">Open in Studio</text>
+
+      <rect x="0" y="48" width="288" height="34" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="144" y="70" fill="#E6E9F0" font-weight="500" text-anchor="middle">Duplicate Library</text>
+
+      <rect x="0" y="92" width="288" height="34" rx="4" fill="#22252C" stroke="#32353E"/>
+      <text x="144" y="114" fill="#E6E9F0" font-weight="500" text-anchor="middle">Export .dspreset / .dsbundle...</text>
+
+      <rect x="0" y="136" width="288" height="34" rx="4" fill="#22252C" stroke="#38BDF8"/>
+      <text x="144" y="158" fill="#38BDF8" font-weight="500" text-anchor="middle">Set Custom Cover Art Thumbnail</text>
+
+      <rect x="0" y="196" width="288" height="34" rx="4" fill="#2A1719" stroke="#EF4444"/>
+      <text x="144" y="218" fill="#F87171" font-weight="500" text-anchor="middle">Delete Library...</text>
+    </g>
+  </g>
+
+  <!-- StatusBar (28dp) -->
+  <rect x="0" y="872" width="1440" height="28" fill="#141518"/>
+  <line x1="0" y1="872" x2="1440" y2="872" stroke="#26282E"/>
+  <circle cx="16" cy="886" r="4" fill="#22C55E"/>
+  <text x="28" y="890" fill="#8E94A0" font-size="11.5">5 Libraries in SQLite Vault • Ready</text>
+  <text x="1424" y="890" fill="#8E94A0" font-size="11.5" font-family="Space Mono, monospace" text-anchor="end">Audio: 44100 Hz • 256 smp</text>
+</svg>

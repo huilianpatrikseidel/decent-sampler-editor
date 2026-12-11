@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Jost, 'Segoe UI', sans-serif">
+  <rect width="1440" height="900" fill="#121316"/>
+  <!-- TitleBar -->
+  <rect x="0" y="0" width="1440" height="44" fill="#141518"/>
+  <line x1="0" y1="44" x2="1440" y2="44" stroke="#26282E"/>
+  <text x="18" y="28" fill="#F26B1D" font-size="16" font-weight="600">decent sampler editor</text>
+  <g transform="translate(500, 0)" font-size="13">
+    <text x="16" y="27" fill="#8E94A0">1. Libraries</text>
+    <text x="116" y="27" fill="#F2F4F8" font-weight="600">2. Sampling</text>
+    <rect x="110" y="42" width="84" height="2" fill="#F26B1D"/>
+    <text x="214" y="27" fill="#8E94A0">3. Node Map</text>
+    <text x="316" y="27" fill="#8E94A0">4. UI Designer</text>
+    <text x="424" y="27" fill="#8E94A0">5. Code Editor</text>
+  </g>
+
+  <!-- Left Presets (216px, fixed!) -->
+  <rect x="0" y="44" width="216" height="580" fill="#141518"/>
+  <line x1="216" y1="44" x2="216" y2="624" stroke="#26282E"/>
+  <text x="14" y="68" fill="#F2F4F8" font-size="13" font-weight="600">Presets</text>
+  <rect x="148" y="52" width="26" height="24" rx="4" fill="#202228" stroke="#32353E"/>
+  <text x="161" y="68" fill="#E6E9F0" text-anchor="middle">+</text>
+  <rect x="178" y="52" width="26" height="24" rx="4" fill="#202228" stroke="#32353E"/>
+  <text x="191" y="68" fill="#E6E9F0" text-anchor="middle">-</text>
+  <rect x="10" y="86" width="196" height="28" rx="4" fill="#F26B1D"/>
+  <text x="20" y="104" fill="#FFFFFF" font-size="12.5" font-weight="600">Grand Piano Main</text>
+
+  <!-- Responsive Toolbar (no clipped labels!) -->
+  <rect x="216" y="44" width="912" height="44" fill="#16181D"/>
+  <line x1="216" y1="88" x2="1128" y2="88" stroke="#26282E"/>
+  <g transform="translate(226, 52)" font-size="12">
+    <rect x="0" y="0" width="188" height="28" rx="4" fill="#121316" stroke="#32353E"/>
+    <rect x="6" y="6" width="48" height="16" rx="3" fill="#152A33" stroke="#38BDF8"/>
+    <text x="30" y="17.5" fill="#7DD3FC" font-size="9.5" font-weight="600" text-anchor="middle">GROUP</text>
+    <text x="62" y="18" fill="#F2F4F8">Piano Close</text>
+    <rect x="196" y="0" width="76" height="28" rx="4" fill="#202228" stroke="#32353E"/>
+    <text x="234" y="18" fill="#C4C9D4" text-anchor="middle">+ Group</text>
+    <rect x="278" y="0" width="76" height="28" rx="4" fill="#202228" stroke="#A855F7"/>
+    <text x="316" y="18" fill="#E9D5FF" text-anchor="middle">+ Synth</text>
+    <!-- Compact icon-only delete -->
+    <rect x="360" y="0" width="30" height="28" rx="4" fill="#2A1719" stroke="#EF4444"/>
+    <text x="375" y="18" fill="#F87171" font-size="12" text-anchor="middle">✕</text>
+    <rect x="398" y="0" width="124" height="28" rx="4" fill="#F26B1D"/>
+    <text x="460" y="18" fill="#FFFFFF" font-weight="600" text-anchor="middle">Import Samples</text>
+    <rect x="528" y="0" width="90" height="28" rx="4" fill="#121316" stroke="#32353E"/>
+    <text x="538" y="18" fill="#C4C9D4">Tonal</text>
+    <rect x="624" y="0" width="84" height="28" rx="4" fill="#202228" stroke="#32353E"/>
+    <text x="666" y="18" fill="#C4C9D4" text-anchor="middle">Auto-Map</text>
+    <rect x="714" y="0" width="96" height="28" rx="4" fill="#202228" stroke="#32353E"/>
+    <text x="762" y="18" fill="#C4C9D4" text-anchor="middle">Del Zone</text>
+    <text x="892" y="18" fill="#8E94A0" font-size="11" text-anchor="end">6 zones</text>
+  </g>
+
+  <!-- KeyZoneEditor Matrix (x=216..1128, y=88..540) -->
+  <rect x="216" y="88" width="912" height="452" fill="#0F1013"/>
+  <g stroke="#1C1E24" stroke-width="1">
+    <line x1="216" y1="200" x2="1128" y2="200"/><line x1="216" y1="310" x2="1128" y2="310"/>
+    <line x1="216" y1="420" x2="1128" y2="420"/>
+    <line x1="360" y1="88" x2="360" y2="540"/><line x1="510" y1="88" x2="510" y2="540"/>
+    <line x1="660" y1="88" x2="660" y2="540"/><line x1="810" y1="88" x2="810" y2="540"/><line x1="960" y1="88" x2="960" y2="540"/>
+  </g>
+  <!-- Sample Zones -->
+  <g font-size="11" font-family="Space Mono, monospace">
+    <rect x="300" y="110" width="160" height="190" rx="4" fill="#F26B1D" fill-opacity="0.22" stroke="#F26B1D" stroke-width="1.6"/>
+    <text x="310" y="130" fill="#FDBA74">Piano_C3_ff.wav</text>
+    <rect x="464" y="110" width="170" height="190" rx="4" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8"/>
+    <text x="474" y="130" fill="#BAE6FD">Piano_E3_ff.wav</text>
+    <rect x="300" y="306" width="160" height="218" rx="4" fill="#F26B1D" fill-opacity="0.14" stroke="#C2591D"/>
+    <text x="310" y="326" fill="#FDBA74">Piano_C3_mf.wav</text>
+    <rect x="464" y="306" width="170" height="218" rx="4" fill="#38BDF8" fill-opacity="0.14" stroke="#0284C7"/>
+    <text x="474" y="326" fill="#BAE6FD">Piano_E3_mf.wav</text>
+    <!-- Red Keyswitch highlight zone -->
+    <rect x="232" y="110" width="32" height="414" rx="3" fill="#EF4444" fill-opacity="0.24" stroke="#EF4444"/>
+    <text x="248" y="318" fill="#FCA5A5" font-size="10" text-anchor="middle">KS</text>
+  </g>
+
+  <!-- VirtualKeyboard -->
+  <rect x="216" y="540" width="912" height="84" fill="#141518"/>
+  <rect x="228" y="548" width="888" height="68" rx="3" fill="#E6E9F0"/>
+  <rect x="228" y="548" width="32" height="68" fill="#EF4444" fill-opacity="0.65"/>
+  <g fill="#16181D">
+    <rect x="250" y="548" width="12" height="40"/><rect x="272" y="548" width="12" height="40"/>
+    <rect x="316" y="548" width="12" height="40"/><rect x="338" y="548" width="12" height="40"/><rect x="360" y="548" width="12" height="40"/>
+    <rect x="404" y="548" width="12" height="40"/><rect x="426" y="548" width="12" height="40"/>
+  </g>
+
+  <!-- Right Inspector -->
+  <rect x="1128" y="44" width="312" height="580" fill="#16181D"/>
+  <line x1="1128" y1="44" x2="1128" y2="624" stroke="#26282E"/>
+  <text x="1144" y="68" fill="#F2F4F8" font-size="13" font-weight="600">Inspector — Zone #1</text>
+  <text x="1144" y="98" fill="#8E94A0" font-size="11.5">Piano_C3_ff.wav (C3 • Vel 70–127)</text>
+
+  <!-- Bottom Dock: Fixed Group Settings Panel (ZERO overlap!) -->
+  <rect x="0" y="624" width="1440" height="248" fill="#141518"/>
+  <line x1="0" y1="624" x2="1440" y2="624" stroke="#26282E"/>
+  <g transform="translate(20, 632)" font-size="12.5">
+    <text x="0" y="18" fill="#F2F4F8" font-weight="600">Group</text>
+    <rect x="-4" y="26" width="46" height="2" fill="#F26B1D"/>
+    <text x="72" y="18" fill="#8E94A0">Sample</text>
+    <text x="148" y="18" fill="#8E94A0">Mixer</text>
+    <text x="218" y="18" fill="#8E94A0">Modulators</text>
+    <text x="318" y="18" fill="#8E94A0">Macros</text>
+    <text x="394" y="18" fill="#8E94A0">Sequencer</text>
+  </g>
+
+  <g transform="translate(20, 672)">
+    <!-- Col 1: ADSR -->
+    <text x="0" y="12" fill="#C4C9D4" font-size="12" font-weight="600">Amp Envelope (ADSR)</text>
+    <rect x="0" y="22" width="420" height="162" rx="4" fill="#101114" stroke="#26282E"/>
+    <polygon points="8 176 28 32 94 74 334 74 402 176" fill="#F26B1D" fill-opacity="0.18"/>
+    <polyline points="8 176 28 32 94 74 334 74 402 176" fill="none" stroke="#F26B1D" stroke-width="2"/>
+    <circle cx="28" cy="32" r="5" fill="#F26B1D" stroke="#FFFFFF"/>
+    <circle cx="94" cy="74" r="5" fill="#F26B1D" stroke="#FFFFFF"/>
+
+    <!-- Col 2: Volume, Pan, Tuning sliders -->
+    <g transform="translate(454, 0)" font-size="11.5">
+      <text x="0" y="14" fill="#C4C9D4">Group Volume (-2.0 dB)</text>
+      <rect x="0" y="24" width="380" height="6" rx="3" fill="#2A2D36"/>
+      <rect x="0" y="24" width="280" height="6" rx="3" fill="#F26B1D"/>
+      <circle cx="280" cy="27" r="6" fill="#FFFFFF"/>
+
+      <text x="0" y="68" fill="#C4C9D4">Group Pan (0)</text>
+      <rect x="0" y="78" width="380" height="6" rx="3" fill="#2A2D36"/>
+      <rect x="0" y="78" width="190" height="6" rx="3" fill="#F26B1D"/>
+      <circle cx="190" cy="81" r="6" fill="#FFFFFF"/>
+
+      <text x="0" y="122" fill="#C4C9D4">Group Tuning (0.0 st)</text>
+      <rect x="0" y="132" width="380" height="6" rx="3" fill="#2A2D36"/>
+      <rect x="0" y="132" width="190" height="6" rx="3" fill="#F26B1D"/>
+      <circle cx="190" cy="135" r="6" fill="#FFFFFF"/>
+    </g>
+
+    <!-- Col 3: Trigger / SeqMode / Legato + Glide (NO OVERLAP!) / Tags -->
+    <g transform="translate(868, 0)" font-size="11.5">
+      <text x="0" y="16" fill="#8E94A0">Trigger</text>
+      <rect x="86" y="0" width="204" height="26" rx="4" fill="#101114" stroke="#32353E"/><text x="96" y="17" fill="#F2F4F8">attack</text>
+      <text x="304" y="16" fill="#8E94A0">Seq Mode</text>
+      <rect x="372" y="0" width="160" height="26" rx="4" fill="#101114" stroke="#32353E"/><text x="382" y="17" fill="#F2F4F8">round_robin</text>
+
+      <!-- Separate clean row for Legato Toggle & Glide Slider (FIXED!) -->
+      <rect x="0" y="42" width="36" height="20" rx="10" fill="#F26B1D"/>
+      <circle cx="26" cy="52" r="7" fill="#FFFFFF"/>
+      <text x="44" y="56" fill="#E6E9F0" font-weight="500">Legato</text>
+
+      <text x="112" y="56" fill="#8E94A0">Glide</text>
+      <rect x="150" y="49" width="220" height="6" rx="3" fill="#2A2D36"/>
+      <rect x="150" y="49" width="60" height="6" rx="3" fill="#F26B1D"/>
+      <circle cx="210" cy="52" r="6" fill="#FFFFFF"/>
+      <text x="382" y="56" fill="#C4C9D4" font-family="Space Mono, monospace">0.05 s</text>
+
+      <text x="0" y="96" fill="#8E94A0">CC64 Range</text>
+      <rect x="86" y="80" width="96" height="26" rx="4" fill="#101114" stroke="#32353E"/><text x="134" y="97" fill="#F2F4F8" text-anchor="middle">0</text>
+      <rect x="194" y="80" width="96" height="26" rx="4" fill="#101114" stroke="#32353E"/><text x="242" y="97" fill="#F2F4F8" text-anchor="middle">127</text>
+
+      <text x="0" y="134" fill="#8E94A0">Tags</text>
+      <rect x="86" y="118" width="446" height="26" rx="4" fill="#101114" stroke="#32353E"/><text x="96" y="135" fill="#8E94A0">piano,close</text>
+      <text x="0" y="170" fill="#8E94A0">Silenced By</text>
+      <rect x="86" y="154" width="446" height="26" rx="4" fill="#101114" stroke="#32353E"/><text x="96" y="171" fill="#6E7480">e.g. closed_hat</text>
+    </g>
+  </g>
+
+  <rect x="0" y="872" width="1440" height="28" fill="#141518"/>
+  <text x="16" y="890" fill="#8E94A0" font-size="11.5">Mockup 05 — Sampling Zones + Correção de Layout (Group Settings sem sobreposição e Toolbar responsiva)</text>
+</svg>

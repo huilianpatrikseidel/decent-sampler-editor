@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Jost, 'Segoe UI', sans-serif">
+  <rect width="1440" height="900" fill="#121316"/>
+  <!-- TitleBar -->
+  <rect x="0" y="0" width="1440" height="44" fill="#141518"/>
+  <line x1="0" y1="44" x2="1440" y2="44" stroke="#26282E"/>
+  <text x="18" y="28" fill="#F26B1D" font-size="16" font-weight="600">decent sampler editor</text>
+  <g transform="translate(500, 0)" font-size="13">
+    <text x="16" y="27" fill="#8E94A0">1. Libraries</text>
+    <text x="116" y="27" fill="#8E94A0">2. Sampling</text>
+    <text x="214" y="27" fill="#8E94A0">3. Node Map</text>
+    <text x="316" y="27" fill="#8E94A0">4. UI Designer</text>
+    <text x="424" y="27" fill="#F2F4F8" font-weight="600">5. Code Editor</text>
+    <rect x="420" y="42" width="90" height="2" fill="#F26B1D"/>
+  </g>
+
+  <!-- Left Dock: Presets -->
+  <rect x="0" y="44" width="216" height="828" fill="#141518"/>
+  <line x1="216" y1="44" x2="216" y2="872" stroke="#26282E"/>
+  <text x="14" y="68" fill="#F2F4F8" font-size="13" font-weight="600">Presets</text>
+  <rect x="148" y="52" width="26" height="24" rx="4" fill="#202228" stroke="#32353E"/>
+  <text x="161" y="68" fill="#E6E9F0" text-anchor="middle">+</text>
+  <rect x="178" y="52" width="26" height="24" rx="4" fill="#202228" stroke="#32353E"/>
+  <text x="191" y="68" fill="#E6E9F0" text-anchor="middle">-</text>
+  <rect x="10" y="86" width="196" height="28" rx="4" fill="#F26B1D"/>
+  <text x="20" y="104" fill="#FFFFFF" font-size="12.5" font-weight="600">Grand Piano Studio</text>
+
+  <!-- Center Code Toolbar (x=216..1128, y=44..88) -->
+  <rect x="216" y="44" width="912" height="44" fill="#16181D"/>
+  <line x1="216" y1="88" x2="1128" y2="88" stroke="#26282E"/>
+  <g transform="translate(230, 52)" font-size="12.5">
+    <text x="0" y="18" fill="#F2F4F8" font-weight="600">Generated .dspreset XML (Read-Only Live Preview)</text>
+    <rect x="650" y="0" width="112" height="28" rx="4" fill="#202228" stroke="#32353E"/>
+    <text x="706" y="18" fill="#E6E9F0" text-anchor="middle">Export .dspreset</text>
+    <rect x="770" y="0" width="114" height="28" rx="4" fill="#F26B1D"/>
+    <text x="827" y="18" fill="#FFFFFF" font-weight="600" text-anchor="middle">Export .dsbundle</text>
+  </g>
+
+  <!-- Full-Height XML Code Area (x=216..1128, y=88..872) -->
+  <rect x="216" y="88" width="912" height="784" fill="#0F1014"/>
+  <!-- Line numbers gutter -->
+  <rect x="216" y="88" width="46" height="784" fill="#141519"/>
+  <g transform="translate(254, 114)" fill="#525866" font-family="Space Mono, monospace" font-size="11.5" text-anchor="end">
+    <text x="0" y="0">1</text><text x="0" y="24">2</text><text x="0" y="48">3</text>
+    <text x="0" y="72">4</text><text x="0" y="96">5</text><text x="0" y="120">6</text>
+    <text x="0" y="144">7</text><text x="0" y="168">8</text><text x="0" y="192">9</text>
+    <text x="0" y="216">10</text><text x="0" y="240">11</text><text x="0" y="264">12</text>
+    <text x="0" y="288">13</text><text x="0" y="312">14</text><text x="0" y="336">15</text>
+    <text x="0" y="360">16</text><text x="0" y="384">17</text><text x="0" y="408">18</text>
+    <text x="0" y="432">19</text><text x="0" y="456">20</text><text x="0" y="480">21</text>
+    <text x="0" y="504">22</text><text x="0" y="528">23</text><text x="0" y="552">24</text>
+  </g>
+
+  <g transform="translate(274, 114)" font-family="Space Mono, monospace" font-size="12">
+    <text x="0" y="0" fill="#7DD3FC">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</text>
+    <text x="0" y="24" fill="#7DD3FC">&lt;DecentSampler <tspan fill="#FDBA74">minVersion=</tspan><tspan fill="#86EFAC">"1.20.0"</tspan>&gt;</text>
+    <text x="18" y="48" fill="#7DD3FC">&lt;ui <tspan fill="#FDBA74">width=</tspan><tspan fill="#86EFAC">"812"</tspan> <tspan fill="#FDBA74">height=</tspan><tspan fill="#86EFAC">"375"</tspan> <tspan fill="#FDBA74">bgImage=</tspan><tspan fill="#86EFAC">"background.png"</tspan> <tspan fill="#FDBA74">coverArt=</tspan><tspan fill="#86EFAC">"cover.png"</tspan>&gt;</text>
+    <text x="36" y="72" fill="#7DD3FC">&lt;tab <tspan fill="#FDBA74">name=</tspan><tspan fill="#86EFAC">"main"</tspan>&gt;</text>
+    <text x="54" y="96" fill="#C4C9D4">&lt;labeled-knob x="88" y="124" label="TONE" minValue="20" maxValue="20000" value="4800"&gt;</text>
+    <text x="72" y="120" fill="#FCD34D">&lt;binding type="effect" level="instrument" position="0" parameter="FX_FILTER_FREQUENCY"/&gt;</text>
+    <text x="54" y="144" fill="#C4C9D4">&lt;/labeled-knob&gt;</text>
+    <text x="36" y="168" fill="#7DD3FC">&lt;/tab&gt;</text>
+    <text x="18" y="192" fill="#7DD3FC">&lt;/ui&gt;</text>
+
+    <text x="18" y="216" fill="#7DD3FC">&lt;tags&gt;<tspan fill="#C4C9D4">&lt;tag name="piano" volume="1.0" polyphony="32"/&gt;</tspan>&lt;/tags&gt;</text>
+
+    <text x="18" y="240" fill="#7DD3FC">&lt;groups&gt;</text>
+    <text x="36" y="264" fill="#C4C9D4">&lt;group name="Piano Close" volume="-2dB" output1Target="BUS_1" output1Volume="1.0"&gt;</text>
+    <text x="54" y="288" fill="#C4C9D4">&lt;sample path="Samples/Piano_C3_ff.flac" loNote="48" hiNote="51" rootNote="48"/&gt;</text>
+    <text x="36" y="312" fill="#C4C9D4">&lt;/group&gt;</text>
+    <text x="36" y="336" fill="#C4C9D4">&lt;group name="Osc 1" attack="0.01" release="0.30"&gt;&lt;oscillator waveform="saw"/&gt;&lt;/group&gt;</text>
+    <text x="18" y="360" fill="#7DD3FC">&lt;/groups&gt;</text>
+
+    <text x="18" y="384" fill="#7DD3FC">&lt;buses&gt;</text>
+    <text x="36" y="408" fill="#FCD34D">&lt;bus name="Hall" busVolume="1.0" output1Target="MAIN_OUTPUT" output2Target="AUX_STEREO_OUTPUT_1"&gt;</text>
+    <text x="54" y="432" fill="#C4C9D4">&lt;effects&gt;&lt;effect type="convolution" irFile="IRs/StudioHall.wav" mix="0.35"/&gt;&lt;/effects&gt;</text>
+    <text x="36" y="456" fill="#FCD34D">&lt;/bus&gt;</text>
+    <text x="18" y="480" fill="#7DD3FC">&lt;/buses&gt;</text>
+
+    <text x="18" y="504" fill="#7DD3FC">&lt;effects&gt;</text>
+    <text x="36" y="528" fill="#4ADE80">&lt;effect type="compressor" threshold="-12" ratio="4" attack="5" release="100" autoBypass="false"/&gt;</text>
+    <text x="18" y="552" fill="#7DD3FC">&lt;/effects&gt;</text>
+  </g>
+
+  <!-- Right Inspector: XML Validator Summary -->
+  <rect x="1128" y="44" width="312" height="828" fill="#16181D"/>
+  <line x1="1128" y1="44" x2="1128" y2="872" stroke="#26282E"/>
+  <g transform="translate(1146, 66)" font-size="12">
+    <text x="0" y="14" fill="#F2F4F8" font-size="14" font-weight="600">Decent Sampler Validator</text>
+    <rect x="0" y="30" width="276" height="36" rx="4" fill="#162922" stroke="#22C55E"/>
+    <text x="14" y="52" fill="#4ADE80" font-weight="600">✓ Valid DS 1.43.3 Preset Schema</text>
+    <text x="0" y="92" fill="#C4C9D4">• All sample/IR/filmstrip paths relative</text>
+    <text x="0" y="116" fill="#C4C9D4">• Root &lt;tags&gt; &amp; &lt;buses&gt; verified</text>
+    <text x="0" y="140" fill="#C4C9D4">• Decibels formatted with "dB" suffix</text>
+    <text x="0" y="164" fill="#C4C9D4">• Zero local filesystem leaks</text>
+  </g>
+
+  <rect x="0" y="872" width="1440" height="28" fill="#141518"/>
+  <text x="16" y="890" fill="#8E94A0" font-size="11.5">Mockup 08 — Code Editor &amp; Validador XML (.dspreset 1.20.0)</text>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="Jost, 'Segoe UI', sans-serif">
+  <rect width="1440" height="900" fill="#0F1013"/>
+  <text x="40" y="46" fill="#F2F4F8" font-size="22" font-weight="600">Gauderio UI Kit (guik) — Centralized SVG Icon Catalog (Reference Sheet)</text>
+  <text x="40" y="70" fill="#8E94A0" font-size="13">Mockup 09 — Biblioteca única em gauderio-ui-kit/assets/icons/*.svg (compartilhada por GUIK, Exif GUI Editor, Decent Sampler Editor e Cerne)</text>
+
+  <!-- Section 1: Core, Files & Exif GUI -->
+  <rect x="40" y="96" width="1360" height="176" rx="8" fill="#16181D" stroke="#26282E"/>
+  <text x="64" y="126" fill="#38BDF8" font-size="13" font-weight="600" letter-spacing="0.6">1. CORE, FILES &amp; EXIF GUI EDITOR</text>
+  <g transform="translate(64, 146)" stroke="#E6E9F0" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M14 17H22L24 20H38V35H14Z"/><text x="26" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">folder</text>
+    <rect x="74" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><circle cx="97" cy="24" r="7"/><line x1="102" y1="29" x2="109" y2="36"/><text x="100" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">search</text>
+    <rect x="148" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="162" y="16" width="24" height="20" rx="2"/><line x1="162" y1="23" x2="186" y2="23"/><text x="174" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">calendar</text>
+    <rect x="222" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M236 36H242L258 20L252 14L236 30Z"/><text x="248" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">edit</text>
+    <rect x="296" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M322 37C322 37 330 29 330 23A8 8 0 1 0 314 23C314 29 322 37 322 37Z"/><circle cx="322" cy="23" r="2.5"/><text x="322" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">pin</text>
+    <rect x="370" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="383" y="15" width="26" height="22" rx="2"/><polyline points="384 33 391 25 397 30 401 26 408 33"/><text x="396" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">image</text>
+    <rect x="444" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M470 32V16M464 22L470 16L476 22M458 36H482"/><text x="470" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">export</text>
+    <rect x="518" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M544 16V32M538 26L544 32L550 26M532 36H556"/><text x="544" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">import</text>
+    <rect x="592" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="605" y="14" width="26" height="24" rx="2"/><line x1="613" y1="14" x2="613" y2="38"/><line x1="623" y1="14" x2="623" y2="38"/><text x="618" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">grid</text>
+    <rect x="666" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polyline points="680 20 680 14 686 14"/><polyline points="698 14 704 14 704 20"/><polyline points="704 32 704 38 698 38"/><polyline points="686 38 680 38 680 32"/><text x="692" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">fit_view</text>
+    <rect x="740" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><line x1="758" y1="18" x2="774" y2="34"/><line x1="774" y1="18" x2="758" y2="34"/><text x="766" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">close</text>
+    <rect x="814" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><line x1="829" y1="18" x2="851" y2="18"/><path d="M835 18V14H845V18"/><path d="M832 18L834 36H846L848 18"/><text x="840" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">trash</text>
+  </g>
+
+  <!-- Section 2: Synth Waveforms & Filters -->
+  <rect x="40" y="294" width="1360" height="176" rx="8" fill="#16181D" stroke="#26282E"/>
+  <text x="64" y="324" fill="#F26B1D" font-size="13" font-weight="600" letter-spacing="0.6">2. SYNTHESIS WAVEFORMS &amp; FILTERS</text>
+  <g transform="translate(64, 344)" stroke="#F26B1D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M12 26 C17 13, 23 13, 26 26 C29 39, 35 39, 40 26"/><text x="26" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">wave_sine</text>
+    <rect x="74" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polyline points="86 33 100 18 100 34 114 19"/><text x="100" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">wave_saw</text>
+    <rect x="148" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polyline points="160 33 160 18 174 18 174 34 188 34 188 19"/><text x="174" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">wave_square</text>
+    <rect x="222" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polyline points="234 26 242 16 254 36 262 26"/><text x="248" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">wave_triangle</text>
+    <rect x="296" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polyline points="308 26 312 18 317 34 322 16 327 36 332 20 337 32"/><text x="322" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">wave_noise</text>
+    <rect x="370" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M382 21 H396 C401 21, 405 26, 410 34"/><text x="396" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">filter_lp</text>
+    <rect x="444" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M456 34 C461 26, 465 21, 470 21 H484"/><text x="470" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">filter_hp</text>
+    <rect x="518" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M530 34 C536 34, 539 17, 544 17 C549 17, 552 34, 558 34"/><text x="544" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">filter_bp</text>
+    <rect x="592" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><path d="M604 19 H611 C614 19, 616 34, 618 34 C620 34, 622 19, 625 19 H632"/><text x="618" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">filter_notch</text>
+  </g>
+
+  <!-- Section 3: Node Graph, Mixer & DS Assets -->
+  <rect x="40" y="492" width="1360" height="176" rx="8" fill="#16181D" stroke="#26282E"/>
+  <text x="64" y="522" fill="#A855F7" font-size="13" font-weight="600" letter-spacing="0.6">3. MODULAR NODE GRAPH, MIXER &amp; DECENT SAMPLER ASSETS</text>
+  <g transform="translate(64, 542)" stroke="#C084FC" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="13" y="13" width="26" height="26" rx="2"/><rect x="18" y="18" width="7" height="6" rx="1"/><rect x="27" y="28" width="7" height="6" rx="1"/><text x="26" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">node_group</text>
+    <rect x="74" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><line x1="87" y1="19" x2="100" y2="26"/><line x1="87" y1="33" x2="100" y2="26"/><line x1="87" y1="26" x2="113" y2="26"/><polyline points="107 21 113 26 107 31"/><text x="100" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">node_bus</text>
+    <rect x="148" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polygon points="162 22 169 22 176 16 176 36 169 30 162 30"/><path d="M181 20A7 7 0 0 1 181 32"/><text x="174" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">node_master</text>
+    <rect x="222" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polygon points="250 14 238 27 248 27 246 38 258 25 248 25"/><text x="248" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">node_fx</text>
+    <rect x="296" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><circle cx="322" cy="26" r="11"/><path d="M315 26 C318 20, 320 20, 322 26 C324 32, 326 32, 329 26"/><text x="322" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">node_lfo</text>
+    <rect x="370" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><polyline points="383 34 389 18 396 26 402 26 409 34"/><text x="396" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">node_env</text>
+    <rect x="444" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="456" y="15" width="6" height="22" rx="1"/><rect x="466" y="15" width="6" height="22" rx="1"/><polygon points="475 16 481 15 484 36 478 37"/><text x="470" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">library</text>
+    <rect x="518" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><circle cx="544" cy="26" r="10"/><line x1="544" y1="26" x2="550" y2="20"/><text x="544" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">knob</text>
+    <rect x="592" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="604" y="17" width="28" height="18" rx="2"/><line x1="613" y1="17" x2="613" y2="29"/><line x1="623" y1="17" x2="623" y2="29"/><text x="618" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">keyboard</text>
+    <rect x="666" y="0" width="52" height="52" rx="6" fill="#1C1E24" stroke="#2D3039" stroke-width="1"/><rect x="680" y="15" width="24" height="22" rx="2"/><circle cx="696" cy="22" r="2.5"/><text x="692" y="70" fill="#8E94A0" stroke="none" font-size="10.5" text-anchor="middle">xy_pad</text>
+  </g>
+
+  <text x="40" y="710" fill="#8E94A0" font-size="12">Total planejado: ~88 arquivos .svg em gauderio-ui-kit/assets/icons/, compilados para guik_core via embed_assets.cmake e rasterizados com AA em qualquer escala DPI.</text>
+</svg>
