@@ -18,7 +18,7 @@ Five main tabs are freely navigable in any order:
 The custom title bar also includes:
 - **Project Dirty Indicator:** An asterisk (`*`) is appended to the window and title bar when unsaved modifications exist. Closing the application with unsaved changes prompts to Save, Discard, or Cancel.
 - **Settings Dialog (`SettingsDialog`):** Accessible via the gear icon on the title bar.
-- **About Dialog (`AboutDialog`):** Accessible via the info icon, displaying software version, copyright, GPLv2 license, and the local SQLite database path.
+- **About Dialog (`AboutDialog`):** Accessible via the app title in the title bar, displaying software version, copyright (`Huilian Patrik Seidel`), GNU LGPL v3 license, and third-party notices.
 
 ---
 

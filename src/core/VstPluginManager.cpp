@@ -4,14 +4,158 @@
 #include <cstdio>
 #include <vector>
 
+#include "DecibelUtils.h"
 #include "audio/AudioEngine.h"
 #include "common/PlatformPaths.h"
 #include "common/Utf8.h"
+#include "models/AudioNodes.h"
 #include "GraphCompiler.h"
 #include "MixerTopology.h"
 
+namespace {
+
+struct FxParamSpec {
+    const char* nodeType;
+    const char* paramKey;
+    const char* dsToken;
+    const char* dsAliasToken;
+    int vstParamId;
+    double rawDefault;
+    bool normalizeRange;
+    double rangeMin;
+    double rangeMax;
+};
+
+constexpr FxParamSpec kFxParamTable[] = {
+    {"Delay", "time", "FX_DELAY_TIME", "DELAY_TIME", 0, 0.5, false, 0.0, 1.0},
+    {"Delay", "feedback", "FX_DELAY_FEEDBACK", "FEEDBACK", 1, 0.3, false, 0.0, 1.0},
+    {"Reverb", "size", "FX_REVERB_ROOM_SIZE", "ROOM_SIZE", 0, 0.5, false, 0.0, 1.0},
+    {"Reverb", "damp", "FX_REVERB_DAMPING", "DAMPING", 1, 0.5, false, 0.0, 1.0},
+    {"Filter", "cutoff", "FX_FILTER_FREQUENCY", "FREQUENCY", 1, 1000.0, false, 20.0, 20000.0},
+    {"Filter", "resonance", "FX_FILTER_RESONANCE", "RESONANCE", 2, 1.0, false, 0.0, 10.0},
+    {"Chorus", "rate", "FX_MOD_RATE", "MOD_RATE", 0, 1.0, false, 0.0, 10.0},
+    {"Chorus", "depth", "FX_MOD_DEPTH", "MOD_DEPTH", 1, 0.5, false, 0.0, 1.0},
+    {"Chorus", "mix", "FX_MIX", "MIX", 2, 0.5, false, 0.0, 1.0},
+    {"Gain", "level", "LEVEL", "FX_LEVEL", 0, 0.0, false, 0.0, 1.0},
+    {"Phaser", "mix", "FX_MIX", "MIX", 0, 0.5, false, 0.0, 1.0},
+    {"Phaser", "modDepth", "FX_MOD_DEPTH", "MOD_DEPTH", 1, 0.2, false, 0.0, 1.0},
+    {"Phaser", "modRate", "FX_MOD_RATE", "MOD_RATE", 2, 0.2, false, 0.0, 10.0},
+    {"Phaser", "centerFrequency", "FX_CENTER_FREQUENCY", "CENTER_FREQUENCY", 3, 400.0, false, 20.0, 20000.0},
+    {"Phaser", "feedback", "FX_FEEDBACK", "FEEDBACK", 4, 0.7, false, 0.0, 1.0},
+    {"PitchShifter", "pitchShift", "FX_PITCH_SHIFT", "PITCH_SHIFT", 0, 0.0, false, -24.0, 24.0},
+    {"PitchShifter", "mix", "FX_MIX", "MIX", 1, 0.5, false, 0.0, 1.0},
+    {"WaveFolder", "drive", "FX_DRIVE", "DRIVE", 0, 1.0, false, 0.0, 10.0},
+    {"WaveFolder", "threshold", "FX_THRESHOLD", "THRESHOLD", 1, 0.25, false, 0.0, 1.0},
+    {"WaveShaper", "drive", "FX_DRIVE", "DRIVE", 0, 1.0, false, 0.0, 10.0},
+    {"WaveShaper", "driveBoost", "FX_DRIVE_BOOST", "DRIVE_BOOST", 1, 1.0, false, 0.0, 10.0},
+    {"WaveShaper", "outputLevel", "FX_OUTPUT_LEVEL", "OUTPUT_LEVEL", 2, 0.1, false, 0.0, 1.0},
+    {"StereoSimulator", "width", "FX_WIDTH", "WIDTH", 1, 0.5, false, 0.0, 1.0},
+    {"StereoSimulator", "delayTime", "FX_DELAY_TIME", "DELAY_TIME", 2, 0.005, false, 0.0, 0.1},
+    {"StereoSimulator", "modRate", "FX_MOD_RATE", "MOD_RATE", 3, 0.5, false, 0.0, 10.0},
+    {"StereoSimulator", "modDepth", "FX_MOD_DEPTH", "MOD_DEPTH", 4, 0.3, false, 0.0, 1.0},
+    {"BitCrusher", "bitDepth", "FX_BIT_DEPTH", "BIT_DEPTH", 0, 24.0, false, 1.0, 24.0},
+    {"BitCrusher", "sampleRateReduction", "FX_SAMPLE_RATE_REDUCTION", "SAMPLE_RATE_REDUCTION", 1, 1.0, false, 1.0, 64.0},
+    {"BitCrusher", "mix", "FX_MIX", "MIX", 2, 1.0, false, 0.0, 1.0},
+    {"Compressor", "threshold", "FX_THRESHOLD", "THRESHOLD", 0, -12.0, true, -60.0, 0.0},
+    {"Compressor", "ratio", "FX_RATIO", "RATIO", 1, 4.0, true, 1.0, 20.0},
+    {"Compressor", "attack", "FX_ATTACK", "ATTACK", 2, 5.0, true, 0.1, 200.0},
+    {"Compressor", "release", "FX_RELEASE", "RELEASE", 3, 100.0, true, 5.0, 1000.0},
+};
+
+const FxParamSpec* findSpecByKey(const std::string& nodeType, const std::string& paramKey) {
+    for (const auto& spec : kFxParamTable) {
+        if (nodeType == spec.nodeType && paramKey == spec.paramKey) return &spec;
+    }
+    return nullptr;
+}
+
+const FxParamSpec* findSpecByDsToken(const std::string& nodeType, const std::string& dsToken) {
+    const std::string upper = ds::toUpperAscii(ds::trim(dsToken));
+    for (const auto& spec : kFxParamTable) {
+        if (nodeType == spec.nodeType && (upper == spec.dsToken || upper == spec.dsAliasToken)) {
+            return &spec;
+        }
+    }
+    return nullptr;
+}
+
+double normalizeSpecValue(const FxParamSpec& spec, double rawValue) noexcept {
+    if (!spec.normalizeRange) return rawValue;
+    return std::clamp((rawValue - spec.rangeMin) / (spec.rangeMax - spec.rangeMin), 0.0, 1.0);
+}
+
+void syncFxNodeInitialParams(const std::string& nodeType, const nlohmann::json& obj, Vst3Host* host) {
+    if (!host) return;
+    for (const auto& spec : kFxParamTable) {
+        if (nodeType == spec.nodeType) {
+            const double raw = obj.value(spec.paramKey, spec.rawDefault);
+            host->setParameter(spec.vstParamId, static_cast<float>(normalizeSpecValue(spec, raw)));
+        }
+    }
+}
+
+void syncGroupFilterBlock(ProjectManager* pm, AudioEngine* audioEngine, const Node* fxNode,
+                          const std::string& paramKey, float val) {
+    if (!pm || !audioEngine || !audioEngine->getAudioState() || !fxNode) return;
+    auto syncGroup = [&](const ds::Uuid& groupId) {
+        const int blockIdx = audioEngine->getAudioState()->getOrAllocateBlock(groupId.fastId());
+        if (blockIdx < 0) return;
+        if (paramKey == "cutoff") {
+            audioEngine->getAudioState()->nodeParams[blockIdx].cutoff.store(val, std::memory_order_relaxed);
+        } else if (paramKey == "resonance") {
+            audioEngine->getAudioState()->nodeParams[blockIdx].resonance.store(val, std::memory_order_relaxed);
+        }
+    };
+    if (!fxNode->parentGroupId.isNull()) {
+        syncGroup(fxNode->parentGroupId);
+        return;
+    }
+    for (const auto& [nid, nptr] : pm->getAllNodes()) {
+        (void)nid;
+        if (!nptr || nptr->type != "SampleGroup") continue;
+        const auto* sg = static_cast<const SampleGroup*>(nptr.get());
+        for (const auto& insId : sg->insertEffects) {
+            if (insId == fxNode->id) {
+                syncGroup(sg->id);
+                break;
+            }
+        }
+    }
+}
+
+} // namespace
+
 VstPluginManager::VstPluginManager(ProjectManager* pm, AudioEngine* audioEngine)
     : m_pm(pm), m_audioEngine(audioEngine) {}
+
+double VstPluginManager::normalizeFxParameterValue(const std::string& nodeType,
+                                                   const std::string& paramKey,
+                                                   double rawValue) {
+    if (const FxParamSpec* spec = findSpecByKey(nodeType, paramKey)) {
+        return normalizeSpecValue(*spec, rawValue);
+    }
+    return rawValue;
+}
+
+bool VstPluginManager::applyLiveEffectParameter(const Node* fxNode, const std::string& dsParamName, double value) {
+    if (!fxNode) return false;
+    const FxParamSpec* spec = findSpecByDsToken(fxNode->type, dsParamName);
+    if (!spec) {
+        spec = findSpecByKey(fxNode->type, dsParamName);
+    }
+    if (!spec) return false;
+
+    if (fxNode->type == "Filter") {
+        syncGroupFilterBlock(m_pm, m_audioEngine, fxNode, spec->paramKey, static_cast<float>(value));
+    }
+
+    if (const auto host = getVstHost(fxNode->id)) {
+        const float normalized = static_cast<float>(normalizeSpecValue(*spec, value));
+        host->setParameter(spec->vstParamId, normalized);
+        return true;
+    }
+    return (fxNode->type == "Filter");
+}
 
 std::shared_ptr<Vst3Host> VstPluginManager::getVstHost(const ds::Uuid& fxId) const {
     const auto it = m_vstHosts.find(fxId);
@@ -47,55 +191,7 @@ void VstPluginManager::updateMasterEffects() {
             }
 
             if (host) {
-                if (t == "Delay") {
-                    host->setParameter(0, static_cast<float>(obj.value("time", 0.5)));
-                    host->setParameter(1, static_cast<float>(obj.value("feedback", 0.3)));
-                } else if (t == "Reverb") {
-                    host->setParameter(0, static_cast<float>(obj.value("size", 0.5)));
-                    host->setParameter(1, static_cast<float>(obj.value("damp", 0.5)));
-                } else if (t == "Filter") {
-                    host->setParameter(1, static_cast<float>(obj.value("cutoff", 1000.0)));
-                    host->setParameter(2, static_cast<float>(obj.value("resonance", 1.0)));
-                } else if (t == "Chorus") {
-                    host->setParameter(0, static_cast<float>(obj.value("rate", 1.0)));
-                    host->setParameter(1, static_cast<float>(obj.value("depth", 0.5)));
-                    host->setParameter(2, static_cast<float>(obj.value("mix", 0.5)));
-                } else if (t == "Gain") {
-                    host->setParameter(0, static_cast<float>(obj.value("level", 0.0)));
-                } else if (t == "Phaser") {
-                    host->setParameter(0, static_cast<float>(obj.value("mix", 0.5)));
-                    host->setParameter(1, static_cast<float>(obj.value("modDepth", 0.2)));
-                    host->setParameter(2, static_cast<float>(obj.value("modRate", 0.2)));
-                    host->setParameter(3, static_cast<float>(obj.value("centerFrequency", 400.0)));
-                    host->setParameter(4, static_cast<float>(obj.value("feedback", 0.7)));
-                } else if (t == "PitchShifter") {
-                    host->setParameter(0, static_cast<float>(obj.value("pitchShift", 0.0)));
-                    host->setParameter(1, static_cast<float>(obj.value("mix", 0.5)));
-                } else if (t == "WaveFolder") {
-                    host->setParameter(0, static_cast<float>(obj.value("drive", 1.0)));
-                    host->setParameter(1, static_cast<float>(obj.value("threshold", 0.25)));
-                } else if (t == "WaveShaper") {
-                    host->setParameter(0, static_cast<float>(obj.value("drive", 1.0)));
-                    host->setParameter(1, static_cast<float>(obj.value("driveBoost", 1.0)));
-                    host->setParameter(2, static_cast<float>(obj.value("outputLevel", 0.1)));
-                } else if (t == "StereoSimulator") {
-                    host->setParameter(1, static_cast<float>(obj.value("width", 0.5)));
-                    host->setParameter(2, static_cast<float>(obj.value("delayTime", 0.005)));
-                    host->setParameter(3, static_cast<float>(obj.value("modRate", 0.5)));
-                    host->setParameter(4, static_cast<float>(obj.value("modDepth", 0.3)));
-                } else if (t == "BitCrusher") {
-                    host->setParameter(0, static_cast<float>(obj.value("bitDepth", 24)));
-                    host->setParameter(1, static_cast<float>(obj.value("sampleRateReduction", 1)));
-                    host->setParameter(2, static_cast<float>(obj.value("mix", 1.0)));
-                } else if (t == "Compressor") {
-                    auto norm = [](double v, double lo, double hi) {
-                        return static_cast<float>(std::clamp((v - lo) / (hi - lo), 0.0, 1.0));
-                    };
-                    host->setParameter(0, norm(obj.value("threshold", -12.0), -60.0, 0.0));
-                    host->setParameter(1, norm(obj.value("ratio", 4.0), 1.0, 20.0));
-                    host->setParameter(2, norm(obj.value("attack", 5.0), 0.1, 200.0));
-                    host->setParameter(3, norm(obj.value("release", 100.0), 5.0, 1000.0));
-                }
+                syncFxNodeInitialParams(t, obj, host.get());
                 newHosts.emplace(fxId, std::move(host));
             }
         }

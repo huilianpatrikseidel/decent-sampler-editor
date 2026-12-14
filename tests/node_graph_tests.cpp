@@ -10,6 +10,7 @@
 #include "common/FxFaceplate.h"
 #include "core/ApplicationController.h"
 #include "core/GraphCompiler.h"
+#include "core/LivePreviewEngine.h"
 #include "core/MixerTopology.h"
 #include "core/ProjectManager.h"
 #include "core/ProjectSerializer.h"
@@ -545,7 +546,7 @@ TEST_CASE("DsPresetImporter preserves relative paths, LFO bindings, bgColor, and
     // BUG-05: Base dir stored separately, asset paths kept strictly relative
     CHECK(pm.getProjectBaseDir() == "E:/SampleLibs/PianoLib");
     CHECK(pm.getUiState()->getBgImage() == "Images/bg.png");
-    CHECK(pm.getUiState()->getBgColorHex() == "#112233");
+    CHECK(pm.getUiState()->getBgColorHex() == "#FF112233");
     CHECK(pm.resolveAssetPath("Images/bg.png").find("PianoLib") != std::string::npos);
 
     // BUG-19: Preset 0 name synced to imported preset
@@ -708,4 +709,431 @@ TEST_CASE("MixerTopology produces deterministic channel order across compiles", 
     const MixerTopology t2 = MixerTopology::build(&pm, 16);
     REQUIRE(t1.order == t2.order);
     REQUIRE(t1.channelCount() == 4);
+}
+
+TEST_CASE("LivePreviewEngine DS translation, snapping, formatting, and cycle protection", "[livepreview][ds]") {
+    UiBinding lin;
+    lin.translation = "linear";
+    lin.translationOutputMin = 20.0;
+    lin.translationOutputMax = 200.0;
+    CHECK(LivePreviewEngine::evaluateTranslation(lin, 0.5, 0.0, 1.0) == Catch::Approx(110.0));
+    lin.translationReverse = true;
+    CHECK(LivePreviewEngine::evaluateTranslation(lin, 0.25, 0.0, 1.0) == Catch::Approx(155.0));
+
+    UiBinding direct;
+    direct.translation = "none";
+    CHECK(LivePreviewEngine::evaluateTranslation(direct, 3.75, 0.0, 10.0) == Catch::Approx(3.75));
+
+    UiBinding tbl;
+    tbl.translation = "table";
+    tbl.translationTable = "0,80;0.5,1800;1,18000";
+    CHECK(LivePreviewEngine::evaluateTranslation(tbl, 0.25, 0.0, 1.0) == Catch::Approx(940.0));
+    CHECK(LivePreviewEngine::evaluateTranslation(tbl, 0.75, 0.0, 1.0) == Catch::Approx(9900.0));
+
+    UiBinding fxv;
+    fxv.translation = "fixed_value";
+    fxv.translationValue = "false";
+    CHECK(LivePreviewEngine::evaluateTranslation(fxv, 0.0, 0.0, 1.0) == Catch::Approx(0.0));
+
+    UiKnob k;
+    k.minValue = -12.0;
+    k.maxValue = 12.0;
+    k.snapMode = "whole_numbers";
+    k.defeatSnapWithShift = true;
+    CHECK(LivePreviewEngine::applyControlSnap(3.6, k, false) == Catch::Approx(4.0));
+    CHECK(LivePreviewEngine::applyControlSnap(3.6, k, true) == Catch::Approx(3.6));
+
+    k.minValue = 0.0;
+    k.maxValue = 1.0;
+    k.snapMode = "stop_points";
+    k.snapStopPoints = "0, 0.25, 0.5, 0.75, 1";
+    CHECK(LivePreviewEngine::applyControlSnap(0.28, k, false) == Catch::Approx(0.25));
+
+    k.valueType = "percent";
+    CHECK(LivePreviewEngine::formatControlValue(0.45, k) == "45%");
+    k.valueType = "integer";
+    CHECK(LivePreviewEngine::formatControlValue(4.2, k) == "4");
+
+    // Cycle guard: K1 <-> K2 control->VALUE circular bindings must terminate safely
+    ApplicationController ctrl(nullptr);
+    auto* pm = ctrl.getProjectManager();
+    pm->createNewProject("Cycle Guard");
+    auto k1 = std::make_unique<UiKnob>();
+    k1->tags = "k1";
+    k1->bindings.push_back(UiBinding{.type = "control", .level = "ui", .controlTags = "k2",
+                                     .parameter = "VALUE", .translation = "none"});
+    auto k2 = std::make_unique<UiKnob>();
+    k2->tags = "k2";
+    k2->bindings.push_back(UiBinding{.type = "control", .level = "ui", .controlTags = "k1",
+                                     .parameter = "VALUE", .translation = "none"});
+    const ds::Uuid k1Id = k1->id;
+    pm->addUiComponent(std::move(k1));
+    pm->addUiComponent(std::move(k2));
+
+    auto* live = ctrl.livePreviewEngine();
+    REQUIRE(live != nullptr);
+    live->enter();
+    live->setControlValue(k1Id, 0.8);
+    CHECK(live->controlValue(*static_cast<UiControlBase*>(pm->getUiComponent(k1Id))) == Catch::Approx(0.8));
+    live->exit();
+}
+
+TEST_CASE("DS_UI_Showcase round-trip import/export, LivePreview isolation, and player PNG render", "[livepreview][ds][ui]") {
+    const std::string fixturePath =
+        std::string(DSE_SOURCE_DIR) + "/tests/fixtures/ds_ui_showcase/DS_UI_Showcase.dspreset";
+    std::string xml;
+    REQUIRE(ds::readFileText(fixturePath, xml));
+
+    ApplicationController ctrl(nullptr);
+    auto* pm = ctrl.getProjectManager();
+    REQUIRE(DsPresetImporter::importDsPresetXml(
+                pm, xml, ds::parentDirOf(fixturePath), "DS_UI_Showcase").success);
+
+    CHECK(pm->getUiState()->getWidth() == 812);
+    CHECK(pm->getUiState()->getHeight() == 375);
+    CHECK(pm->getUiState()->getBgMode() == BgMode::TopLeft);
+    CHECK(pm->getUiState()->getBgColorHex() == "#FF181A1D");
+    REQUIRE(pm->getAudioState()->getKeyboardColors().size() == 3);
+
+    const UiKnob* cutoffKnob = nullptr;
+    const UiButton* textBtn = nullptr;
+    const UiMenu* modeMenu = nullptr;
+    const UiLabel* statusLbl = nullptr;
+    const UiLabel* badgeLbl = nullptr;
+    const UiXYPad* xyPad = nullptr;
+    for (const auto& [id, ptr] : pm->getAllUiComponents()) {
+        (void)id;
+        if (!ptr) continue;
+        if (ptr->type == "UiKnob" && ptr->name == "Cutoff") cutoffKnob = static_cast<const UiKnob*>(ptr.get());
+        if (ptr->type == "UiButton" && ptr->tags == "btn_text") textBtn = static_cast<const UiButton*>(ptr.get());
+        if (ptr->type == "UiMenu") modeMenu = static_cast<const UiMenu*>(ptr.get());
+        if (ptr->type == "UiLabel" && ptr->tags == "status_lbl") statusLbl = static_cast<const UiLabel*>(ptr.get());
+        if (ptr->type == "UiLabel" && ptr->tags == "layer_badge") badgeLbl = static_cast<const UiLabel*>(ptr.get());
+        if (ptr->type == "UiXYPad") xyPad = static_cast<const UiXYPad*>(ptr.get());
+    }
+    REQUIRE(cutoffKnob != nullptr);
+    REQUIRE(textBtn != nullptr);
+    REQUIRE(modeMenu != nullptr);
+    REQUIRE(statusLbl != nullptr);
+    REQUIRE(badgeLbl != nullptr);
+    REQUIRE(xyPad != nullptr);
+
+    // Transpile back to XML -> single <tab name="main">, modern attributes preserved
+    DecentSamplerTranspiler transpiler;
+    const std::string exported = transpiler.generate(pm, false);
+    CHECK(exported.find("<tab name=\"main\">") != std::string::npos);
+    CHECK(exported.find("bgMode=\"top_left\"") != std::string::npos);
+    CHECK(exported.find("ping_pong_loop") != std::string::npos);
+    CHECK(exported.find("vertical_up") != std::string::npos);
+
+    // LivePreviewEngine: enter -> triggerOnLoad fires Menu option 1 -> status_lbl becomes "Mode: Saw Lead"
+    pm->setDirty(false);
+    auto* live = ctrl.livePreviewEngine();
+    live->enter();
+    CHECK(live->isActive());
+    CHECK_FALSE(live->isDirtyFromProject());
+    CHECK_FALSE(pm->isDirty());
+    CHECK(live->uiLabelText(*statusLbl) == "Mode: Saw Lead");
+    CHECK_FALSE(live->isUiVisible(*badgeLbl));
+
+    // Render initial triggerOnLoad player PNG (before interactive mutations)
+    const guik::ThemeManager themeMgr;
+    if (const char* outDir = std::getenv("DSE_SAVE_PREVIEW_DIR")) {
+        const auto initPng = ds::ui::DsNativeCanvas::renderFullPlayerPng(pm, themeMgr.current(), live);
+        ds::writeFileBytes(ds::joinPath(outDir, "preview_showcase.png"), initPng.data(), initPng.size());
+    }
+
+    // Toggle text button -> Layer B visible, preview dirty, ProjectManager STILL clean!
+    live->triggerButton(textBtn->id);
+    CHECK(live->isDirtyFromProject());
+    CHECK_FALSE(pm->isDirty());
+    CHECK(live->isUiVisible(*badgeLbl));
+    CHECK(live->buttonStateIndex(*textBtn) == 1);
+
+    // Trigger Menu option 3 ("Dual Layer") -> updates status_lbl & btn_text
+    live->selectMenuOption(modeMenu->id, 2);
+    CHECK(live->uiLabelText(*statusLbl) == "Mode: Muted Saw");
+
+    // Adjust Cutoff knob + XY pad + Pitch/Mod wheel
+    live->setControlValue(cutoffKnob->id, 12000.0);
+    CHECK(live->controlValue(*cutoffKnob) == Catch::Approx(12000.0));
+    live->setXyPadValue(xyPad->id, 0.85, 0.25);
+    live->setPitchBend(0.5);
+    live->setModWheel(0.75);
+
+    // Render interactive state player PNG (including top bar, rotated text, keyboard, XY pad, oscilloscope)
+    const auto playerPng = ds::ui::DsNativeCanvas::renderFullPlayerPng(pm, themeMgr.current(), live);
+    REQUIRE(playerPng.size() > 256);
+    CHECK(playerPng[0] == 0x89);
+    CHECK(playerPng[1] == 'P');
+    CHECK(playerPng[2] == 'N');
+    CHECK(playerPng[3] == 'G');
+
+    // Exiting Live Preview restores pristine ProjectManager defaults & audio state
+    live->exit();
+    CHECK_FALSE(live->isActive());
+    CHECK_FALSE(pm->isDirty());
+    CHECK(cutoffKnob->currentValue == Catch::Approx(4400.0));
+    CHECK(textBtn->stateIndex == 0);
+    CHECK(live->uiLabelText(*statusLbl) == "Status: Default");
+
+    // Re-enter -> adjust -> applyToProject commits via UndoStack
+    live->enter();
+    live->setControlValue(cutoffKnob->id, 9500.0);
+    live->applyToProject();
+    CHECK(cutoffKnob->currentValue == Catch::Approx(9500.0));
+    CHECK_FALSE(live->isDirtyFromProject());
+    pm->getUndoStack()->undo();
+    CHECK(cutoffKnob->currentValue == Catch::Approx(4400.0));
+    live->exit();
+}
+
+TEST_CASE("DsNativeCanvas Live Mode interaction: menu popup, oscilloscope, and piano keys", "[livepreview][uidesigner][ui]") {
+    guik::ApplicationContext app({
+        .initial_theme = guik::ThemePreset::DarkStudio,
+        .accent_color = guik::Color::fromHex("#E07A38"),
+        .locale = "en-US",
+        .headless = true,
+    });
+    const std::string fixturePath =
+        std::string(DSE_SOURCE_DIR) + "/tests/fixtures/ds_ui_showcase/DS_UI_Showcase.dspreset";
+    std::string xml;
+    REQUIRE(ds::readFileText(fixturePath, xml));
+
+    ApplicationController ctrl(nullptr);
+    REQUIRE(DsPresetImporter::importDsPresetXml(ctrl.getProjectManager(), xml, ds::parentDirOf(fixturePath)).success);
+
+    ds::ui::SelectionState selection;
+    guik::Container root(&app);
+    root.style().width = 960.0f;
+    root.style().height = 540.0f;
+    ds::ui::UiDesignerWorkspaceView designer(app, &root, ctrl, selection);
+    root.computeLayout(960.0f, 540.0f);
+    root.syncBoundsFromYoga();
+
+    // Feed oscilloscope frame into AudioEngine mailbox
+    if (auto mb = ctrl.getAudioEngine()->scopeMailbox()) {
+        auto& frame = mb->writeBuffer();
+        frame.sample_count = 64;
+        for (uint32_t i = 0; i < 64; ++i) {
+            frame.left[i] = std::sin(static_cast<float>(i) * 0.25f) * 0.8f;
+            frame.right[i] = frame.left[i];
+        }
+        mb->publish();
+    }
+
+    auto* live = ctrl.livePreviewEngine();
+    live->enter();
+    designer.canvas()->setLiveMode(true);
+
+    // Open menu dropdown on canvas and render via EventRouter
+    const UiMenu* menu = nullptr;
+    for (const auto& [id, c] : ctrl.getProjectManager()->getAllUiComponents()) {
+        (void)id;
+        if (c && c->type == "UiMenu") menu = static_cast<const UiMenu*>(c.get());
+    }
+    REQUIRE(menu != nullptr);
+    const auto cb = designer.canvas()->bounds();
+    guik::FocusManager fm;
+    guik::EventRouter router(fm);
+    guik::PointerEvent downEv;
+    downEv.kind = guik::PointerEventKind::Down;
+    downEv.button = guik::PointerButton::Left;
+    downEv.pos = {cb.x + cb.w * 0.5f, cb.y + cb.h * 0.1f};
+    router.dispatchPointer(&root, downEv);
+    guik::PointerEvent upEv = downEv;
+    upEv.kind = guik::PointerEventKind::Up;
+    router.dispatchPointer(&root, upEv);
+
+    guik::DrawList dl;
+    designer.canvas()->renderTree(dl, app.tokens());
+    CHECK(dl.size() > 100);
+    live->exit();
+}
+
+TEST_CASE("Real Pianobook libraries preserve edge cases (negative y, omitted height, 6-char hex, alpha)", "[ds][importer][roundtrip]") {
+    const std::string base = std::string(DSE_SOURCE_DIR) + "/../../_decentsampler-examples/";
+    const std::string organPath = base + "The One Pipe Organ/The One Pipe Organ.dspreset";
+    const std::string bandolaPath = base + "Bandola_Andina_Colombiana/Bandola Realista.dspreset";
+
+    if (ds::fileExists(organPath)) {
+        std::string xml;
+        REQUIRE(ds::readFileText(organPath, xml));
+        ApplicationController organCtrl(nullptr);
+        auto* pm = organCtrl.getProjectManager();
+        REQUIRE(DsPresetImporter::importDsPresetXml(pm, xml, ds::parentDirOf(organPath), "The One Pipe Organ").success);
+        CHECK(pm->getUiState()->getBgMode() == BgMode::TopLeft);
+        bool foundNegY = false;
+        for (const auto& [id, c] : pm->getAllUiComponents()) {
+            (void)id;
+            if (c && c->y < 0.0 && c->width == 105.0 && c->height == 105.0) {
+                foundNegY = true;
+                CHECK(static_cast<const UiControlBase*>(c.get())->trackBackgroundColorHex == "#808080CC");
+            }
+        }
+        CHECK(foundNegY);
+        if (const char* outDir = std::getenv("DSE_SAVE_PREVIEW_DIR")) {
+            organCtrl.livePreviewEngine()->enter();
+            const guik::ThemeManager tm;
+            const auto png = ds::ui::DsNativeCanvas::renderFullPlayerPng(pm, tm.current(), organCtrl.livePreviewEngine());
+            ds::writeFileBytes(ds::joinPath(outDir, "preview_organ.png"), png.data(), png.size());
+            organCtrl.livePreviewEngine()->exit();
+        }
+    }
+
+    if (ds::fileExists(bandolaPath)) {
+        std::string xml;
+        REQUIRE(ds::readFileText(bandolaPath, xml));
+        ApplicationController bandolaCtrl(nullptr);
+        auto* pm = bandolaCtrl.getProjectManager();
+        REQUIRE(DsPresetImporter::importDsPresetXml(pm, xml, ds::parentDirOf(bandolaPath), "Bandola Realista").success);
+        bool foundModBinding = false;
+        for (const auto& [id, c] : pm->getAllUiComponents()) {
+            (void)id;
+            if (!c) continue;
+            for (const auto& b : c->bindings) {
+                if (b.type == "modulator" && b.parameter == "FREQUENCY") {
+                    foundModBinding = true;
+                    CHECK(b.translation == "none");
+                }
+            }
+        }
+        CHECK(foundModBinding);
+        if (const char* outDir = std::getenv("DSE_SAVE_PREVIEW_DIR")) {
+            bandolaCtrl.livePreviewEngine()->enter();
+            const guik::ThemeManager tm;
+            const auto png = ds::ui::DsNativeCanvas::renderFullPlayerPng(pm, tm.current(), bandolaCtrl.livePreviewEngine());
+            ds::writeFileBytes(ds::joinPath(outDir, "preview_bandola.png"), png.data(), png.size());
+            bandolaCtrl.livePreviewEngine()->exit();
+        }
+    }
+
+    const std::string fmPath = base + "FM-470/FM-470.dspreset";
+    if (ds::fileExists(fmPath)) {
+        std::string xml;
+        REQUIRE(ds::readFileText(fmPath, xml));
+        ApplicationController fmCtrl(nullptr);
+        auto* pm = fmCtrl.getProjectManager();
+        REQUIRE(DsPresetImporter::importDsPresetXml(pm, xml, ds::parentDirOf(fmPath), "FM-470").success);
+        if (const char* outDir = std::getenv("DSE_SAVE_PREVIEW_DIR")) {
+            fmCtrl.livePreviewEngine()->enter();
+            const guik::ThemeManager tm;
+            const auto png = ds::ui::DsNativeCanvas::renderFullPlayerPng(pm, tm.current(), fmCtrl.livePreviewEngine());
+            ds::writeFileBytes(ds::joinPath(outDir, "preview_fm470.png"), png.data(), png.size());
+            fmCtrl.livePreviewEngine()->exit();
+        }
+    }
+}
+
+TEST_CASE("DsNativeCanvas enforces strict 1:1 100% scale, Fit/Reset, and pan/scroll on custom sizes", "[uidesigner][ui][zoom]") {
+    guik::ApplicationContext app({
+        .initial_theme = guik::ThemePreset::DarkStudio,
+        .accent_color = guik::Color::fromHex("#E07A38"),
+        .locale = "en-US",
+        .headless = true,
+    });
+    ApplicationController ctrl(nullptr);
+    auto* pm = ctrl.getProjectManager();
+    pm->createNewProject("Strict 1to1 Test");
+    REQUIRE(pm->getUiState()->getWidth() == 812);
+    REQUIRE(pm->getUiState()->getHeight() == 375);
+
+    auto btn = std::make_unique<UiButton>();
+    btn->setFrame(0.0, 0.0, 60.0, 40.0);
+    btn->states = {UiControlState{.name = "Off"}, UiControlState{.name = "On"}};
+    const ds::Uuid btnId = btn->id;
+    pm->addUiComponent(std::move(btn));
+
+    ds::ui::SelectionState selection;
+    guik::Container root(&app);
+    root.style().width = 1280.0f;
+    root.style().height = 720.0f;
+    ds::ui::UiDesignerWorkspaceView designer(app, &root, ctrl, selection);
+    root.computeLayout(1280.0f, 720.0f);
+    root.syncBoundsFromYoga();
+
+    auto* canvas = designer.canvas();
+    REQUIRE(canvas != nullptr);
+    REQUIRE(canvas->zoom() == Catch::Approx(1.0f));
+
+    // At 100% in a large viewport (1280x720), button at logical (0,0,60,40) sits at exact 1:1 (no fitScale inflation)
+    auto* live = ctrl.livePreviewEngine();
+    live->enter();
+    canvas->setLiveMode(true);
+    const auto cb = canvas->bounds();
+    const guik::Vec2F hit1to1{cb.center().x - 812.0f * 0.5f + 15.0f,
+                              cb.center().y - 375.0f * 0.5f + 50.0f + 20.0f};
+    guik::FocusManager fm;
+    guik::EventRouter router(fm);
+    guik::PointerEvent down{};
+    down.kind = guik::PointerEventKind::Down;
+    down.button = guik::PointerButton::Left;
+    down.pos = hit1to1;
+    router.dispatchPointer(&root, down);
+    guik::PointerEvent up{};
+    up.kind = guik::PointerEventKind::Up;
+    up.button = guik::PointerButton::Left;
+    up.pos = hit1to1;
+    router.dispatchPointer(&root, up);
+    const auto* liveBtn = static_cast<const UiButton*>(pm->getUiComponent(btnId));
+    CHECK(live->buttonStateIndex(*liveBtn) == 1);
+
+    // Fit enlarges 812x375 cleanly inside 1280x720, and resetView returns strict 100% centered
+    canvas->fitToViewport();
+    CHECK(canvas->zoom() > 1.25f);
+    canvas->resetView();
+    CHECK(canvas->zoom() == Catch::Approx(1.0f));
+    CHECK(canvas->pan().x == Catch::Approx(0.0f));
+    CHECK(canvas->pan().y == Catch::Approx(0.0f));
+
+    // Oversized custom canvas keeps 1:1 at 100%, supports wheel scroll + Ctrl+wheel zoom + middle-drag pan + Fit shrink
+    pm->getUiState()->setWidth(1600);
+    pm->getUiState()->setHeight(900);
+    canvas->setLiveMode(false);
+    live->exit();
+    CHECK(canvas->zoom() == Catch::Approx(1.0f));
+
+    guik::WheelEvent scrollY{};
+    scrollY.pos = cb.center();
+    scrollY.scroll_delta = {0.0f, -2.0f};
+    router.dispatchWheel(&root, scrollY);
+    CHECK(canvas->pan().y < -10.0f);
+
+    guik::WheelEvent scrollX{};
+    scrollX.pos = cb.center();
+    scrollX.mods = guik::KeyMod::Shift;
+    scrollX.scroll_delta = {0.0f, -2.0f};
+    router.dispatchWheel(&root, scrollX);
+    CHECK(canvas->pan().x < -10.0f);
+
+    guik::WheelEvent ctrlZoom{};
+    ctrlZoom.pos = cb.center();
+    ctrlZoom.mods = guik::KeyMod::Ctrl;
+    ctrlZoom.scroll_delta = {0.0f, -2.0f};
+    router.dispatchWheel(&root, ctrlZoom);
+    CHECK(canvas->zoom() < 1.0f);
+
+    // Middle-mouse drag pans smoothly and resetView centers back at 1:1
+    canvas->resetView();
+    guik::PointerEvent midDown{};
+    midDown.kind = guik::PointerEventKind::Down;
+    midDown.button = guik::PointerButton::Middle;
+    midDown.pos = cb.center();
+    router.dispatchPointer(&root, midDown);
+    guik::PointerEvent midMove{};
+    midMove.kind = guik::PointerEventKind::Move;
+    midMove.pos = {cb.center().x + 60.0f, cb.center().y + 40.0f};
+    router.dispatchPointer(&root, midMove);
+    guik::PointerEvent midUp{};
+    midUp.kind = guik::PointerEventKind::Up;
+    midUp.button = guik::PointerButton::Middle;
+    midUp.pos = midMove.pos;
+    router.dispatchPointer(&root, midUp);
+    CHECK(canvas->pan().x == Catch::Approx(60.0f));
+    CHECK(canvas->pan().y == Catch::Approx(40.0f));
+
+    canvas->fitToViewport();
+    CHECK(canvas->zoom() < 0.8f);
+    CHECK(canvas->pan().x == Catch::Approx(0.0f));
+    CHECK(canvas->pan().y == Catch::Approx(0.0f));
 }

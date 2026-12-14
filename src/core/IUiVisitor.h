@@ -9,8 +9,6 @@ struct UiImage;
 struct UiMenu;
 struct UiXYPad;
 struct UiOscilloscope;
-struct UiKeyboard;
-struct UiTab;
 struct UiLine;
 struct UiMultiFrameImage;
 
@@ -26,8 +24,6 @@ public:
     virtual void visit(const UiMenu* menu) = 0;
     virtual void visit(const UiXYPad* pad) = 0;
     virtual void visit(const UiOscilloscope* osc) = 0;
-    virtual void visit(const UiKeyboard* kb) = 0;
-    virtual void visit(const UiTab* tab) = 0;
     virtual void visit(const UiLine* line) = 0;
     virtual void visit(const UiMultiFrameImage* mimg) = 0;
 };

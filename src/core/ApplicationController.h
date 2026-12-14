@@ -49,6 +49,9 @@ public:
     void playNote(int midiNote, int velocity);
     void stopNote(int midiNote);
 
+    [[nodiscard]] class LivePreviewEngine* livePreviewEngine() noexcept { return m_livePreviewEngine.get(); }
+    [[nodiscard]] const class LivePreviewEngine* livePreviewEngine() const noexcept { return m_livePreviewEngine.get(); }
+
 private:
     void setupConnections();
 
@@ -61,6 +64,7 @@ private:
     std::unique_ptr<VstPluginManager> m_vstPluginManager;
     std::unique_ptr<PlaybackSequencer> m_playbackSequencer;
     std::unique_ptr<AudioAnalyzer> m_audioAnalyzer;
+    std::shared_ptr<class LivePreviewEngine> m_livePreviewEngine;
 
     mutable std::mutex m_renderZonesMutex;
     std::shared_ptr<const std::vector<RenderZone>> m_renderZones;

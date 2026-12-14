@@ -33,6 +33,7 @@ target_link_libraries(DecentSamplerEditorTests PRIVATE
 if(NOT MSVC)
     target_compile_options(DecentSamplerEditorTests PRIVATE -Wall -Wextra -Wpedantic -Wno-unused-parameter)
 endif()
+target_compile_definitions(DecentSamplerEditorTests PRIVATE DSE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 add_test(NAME DecentSamplerEditorTests COMMAND DecentSamplerEditorTests)
 add_test(NAME DecentSamplerEditorTests_UI_WCAG COMMAND DecentSamplerEditorTests "[ui]")

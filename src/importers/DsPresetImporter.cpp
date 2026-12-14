@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "common/DsColor.h"
 #include "common/PlatformPaths.h"
 #include "common/Utf8.h"
 #include "core/PresetManager.h"
@@ -293,11 +294,7 @@ int parseNoteOrMidi(std::string_view raw, int def = 60) {
 }
 
 std::string fromDsColorHex(std::string_view dsColor, std::string_view fallback = "#FFFFFFFF") {
-    std::string c = ds::replaceAll(ds::trim(dsColor), "#", "");
-    if (c.empty()) return std::string(fallback);
-    if (c.size() == 8) return "#" + c.substr(2); // AARRGGBB -> #RRGGBB
-    if (c.size() == 6) return "#" + c;
-    return std::string(fallback);
+    return ds::normalizeDsHashArgb(dsColor, fallback);
 }
 
 std::string resolveAsset(std::string_view relPath, const std::string& baseDir) {
@@ -452,17 +449,82 @@ std::vector<UiBinding> parseBindings(const XmlElem& ctrlEl) {
         b.type = bEl->attr("type", "amp");
         b.level = bEl->attr("level", "instrument");
         b.position = parseAttrInt(*bEl, "position", 0);
-        b.groupIndex = parseAttrInt(*bEl, "groupIndex", 0);
+        b.groupIndex = bEl->hasAttr("groupIndex") ? parseAttrInt(*bEl, "groupIndex", -1) : -1;
+        b.effectIndex = bEl->hasAttr("effectIndex") ? parseAttrInt(*bEl, "effectIndex", -1) : -1;
+        b.modulatorIndex = bEl->hasAttr("modulatorIndex") ? parseAttrInt(*bEl, "modulatorIndex", -1) : -1;
+        b.controlIndex = bEl->hasAttr("controlIndex") ? parseAttrInt(*bEl, "controlIndex", -1) : -1;
+        b.identifier = bEl->attr("identifier", "");
+        b.tags = bEl->attr("tags", "");
+        b.groupTags = bEl->attr("groupTags", "");
+        b.effectTags = bEl->attr("effectTags", "");
+        b.controlTags = bEl->attr("controlTags", "");
+        b.modulatorTags = bEl->attr("modulatorTags", "");
         b.parameter = bEl->attr("parameter", "");
-        b.translation = bEl->attr("translation", "linear");
+        const bool explicitTranslation = bEl->hasAttr("translation");
+        const bool explicitOutputRange = bEl->hasAttr("translationOutputMin") || bEl->hasAttr("translationOutputMax");
+        if (explicitTranslation) {
+            b.translation = bEl->attr("translation", "linear");
+        } else if (explicitOutputRange) {
+            b.translation = "linear";
+        } else {
+            b.translation = "none";
+        }
         b.translationOutputMin = parseAttrDouble(*bEl, "translationOutputMin", 0.0);
         b.translationOutputMax = parseAttrDouble(*bEl, "translationOutputMax", 1.0);
+        b.translationReverse = parseAttrBool(*bEl, "translationReverse", false);
         b.translationTable = bEl->attr("translationTable", "");
-        b.translationValue = parseAttrDouble(*bEl, "translationValue", 1.0);
+        b.translationValue = bEl->attr("translationValue", "1");
         b.modBehavior = bEl->attr("modBehavior", "set");
+        b.enabled = parseAttrBool(*bEl, "enabled", true);
+        b.triggerOnLoad = parseAttrBool(*bEl, "triggerOnLoad", true);
         out.push_back(std::move(b));
     }
     return out;
+}
+
+std::vector<UiControlState> parseControlStates(const XmlElem& el, const std::string& baseDir) {
+    std::vector<UiControlState> out;
+    for (const auto* stEl : el.childrenNamed("state")) {
+        UiControlState st;
+        st.name = stEl->attr("name", "");
+        st.mainImage = resolveAsset(stEl->attr("mainImage", ""), baseDir);
+        st.hoverImage = resolveAsset(stEl->attr("hoverImage", ""), baseDir);
+        st.clickImage = resolveAsset(stEl->attr("clickImage", ""), baseDir);
+        st.bindings = parseBindings(*stEl);
+        out.push_back(std::move(st));
+    }
+    return out;
+}
+
+void populateControlFields(const XmlElem& el, UiControlBase& ctrl, const std::string& baseDir,
+                           std::string_view defaultStyle, bool defaultShowLabel) {
+    ctrl.parameterName = el.attr("parameterName", "");
+    ctrl.name = el.attr("label", el.attr("name", ""));
+    ctrl.showLabel = el.hasAttr("showLabel") ? parseAttrBool(el, "showLabel", defaultShowLabel) : defaultShowLabel;
+    ctrl.style = ds::toLowerAscii(el.attr("style", defaultStyle));
+    ctrl.valueType = ds::toLowerAscii(el.attr("valueType", el.attr("type", "float")));
+    ctrl.minValue = parseAttrDouble(el, "minValue", 0.0);
+    ctrl.maxValue = parseAttrDouble(el, "maxValue", 1.0);
+    ctrl.currentValue = parseAttrDouble(el, "value", ctrl.minValue);
+    if (el.hasAttr("defaultValue")) {
+        ctrl.defaultValue = parseAttrDouble(el, "defaultValue", ctrl.currentValue);
+        ctrl.hasDefaultValue = true;
+    } else {
+        ctrl.defaultValue = ctrl.currentValue;
+    }
+    ctrl.textColorHex = fromDsColorHex(el.attr("textColor", "FFFFFFFF"), "#FFFFFFFF");
+    ctrl.textSize = parseAttrInt(el, "textSize", 12);
+    ctrl.trackForegroundColorHex = fromDsColorHex(el.attr("trackForegroundColor", "FFE07A38"), "#FFE07A38");
+    ctrl.trackBackgroundColorHex = fromDsColorHex(el.attr("trackBackgroundColor", "FF3A3F4B"), "#FF3A3F4B");
+    ctrl.filmstripPath = resolveAsset(el.attr("customSkinImage", ""), baseDir);
+    ctrl.frameCount = parseAttrInt(el, "customSkinNumFrames", 1);
+    ctrl.filmstripHorizontal =
+        (ds::toLowerAscii(el.attr("customSkinImageOrientation", "vertical")) == "horizontal");
+    ctrl.snapMode = ds::toLowerAscii(el.attr("snapMode", "none"));
+    ctrl.snapStopPoints = el.attr("snapStopPoints", "");
+    ctrl.defeatSnapWithShift = parseAttrBool(el, "defeatSnapWithShift", false);
+    ctrl.mouseDragSensitivity = parseAttrDouble(el, "mouseDragSensitivity", 100.0);
+    ctrl.states = parseControlStates(el, baseDir);
 }
 
 void parseUiElements(const XmlElem& parent, ProjectManager* pm, const std::string& baseDir,
@@ -477,119 +539,131 @@ void parseUiElements(const XmlElem& parent, ProjectManager* pm, const std::strin
         if (tag == "keyboard") continue;
 
         std::unique_ptr<UiComponent> comp;
-        if (tag == "labeled-knob" || tag == "knob") {
-            auto k = std::make_unique<UiKnob>();
-            k->name = el.attr("label", el.attr("name", el.attr("parameterName", "")));
-            k->currentValue = parseAttrDouble(el, "value", 0.0);
-            k->minValue = parseAttrDouble(el, "minValue", 0.0);
-            k->maxValue = parseAttrDouble(el, "maxValue", 1.0);
-            k->filmstripPath = resolveAsset(el.attr("customSkinImage", ""), baseDir);
-            k->frameCount = parseAttrInt(el, "customSkinNumFrames", 1);
-            k->isVertical = (ds::toLowerAscii(el.attr("style", "")) != "custom_skin_rotary");
-            k->filmstripHorizontal = (ds::toLowerAscii(el.attr("customSkinImageOrientation", "vertical")) == "horizontal");
-            comp = std::move(k);
-        } else if (tag == "slider") {
-            auto s = std::make_unique<UiSlider>();
-            s->name = el.attr("label", el.attr("name", el.attr("parameterName", "")));
-            s->width = 120.0;
-            s->height = 30.0;
-            s->currentValue = parseAttrDouble(el, "value", 0.0);
-            s->minValue = parseAttrDouble(el, "minValue", 0.0);
-            s->maxValue = parseAttrDouble(el, "maxValue", 1.0);
-            s->isVertical = (ds::toLowerAscii(el.attr("orientation", "horizontal")) == "vertical");
-            s->filmstripPath = resolveAsset(el.attr("customSkinImage", ""), baseDir);
-            s->frameCount = parseAttrInt(el, "customSkinNumFrames", 1);
-            s->filmstripHorizontal = (ds::toLowerAscii(el.attr("customSkinImageOrientation", "vertical")) == "horizontal");
-            comp = std::move(s);
-        } else if (tag == "control") {
-            const std::string style = ds::toLowerAscii(el.attr("style", ""));
-            if (style.find("slider") != std::string::npos || style.find("vertical_drag") != std::string::npos) {
+        if (tag == "labeled-knob" || tag == "knob" || tag == "slider" || tag == "control") {
+            const bool isSliderTag = (tag == "slider");
+            const std::string sliderOrient = ds::toLowerAscii(el.attr("orientation", "horizontal"));
+            const std::string defaultStyle = isSliderTag
+                ? (sliderOrient == "vertical" ? "linear_vertical" : "linear_horizontal")
+                : "rotary_vertical_drag";
+            const std::string resolvedStyle = ds::toLowerAscii(el.attr("style", defaultStyle));
+            const bool defaultShowLabel = (tag == "labeled-knob" || tag == "knob");
+            const bool createSlider = isSliderTag || resolvedStyle.rfind("linear_", 0) == 0;
+            if (createSlider) {
                 auto s = std::make_unique<UiSlider>();
-                s->name = el.attr("label", el.attr("name", ""));
-                s->currentValue = parseAttrDouble(el, "value", 0.0);
-                s->minValue = parseAttrDouble(el, "minValue", 0.0);
-                s->maxValue = parseAttrDouble(el, "maxValue", 1.0);
-                s->filmstripPath = resolveAsset(el.attr("customSkinImage", ""), baseDir);
-                s->frameCount = parseAttrInt(el, "customSkinNumFrames", 1);
-                s->isVertical = true;
-                s->filmstripHorizontal = (ds::toLowerAscii(el.attr("customSkinImageOrientation", "vertical")) == "horizontal");
+                if (isSliderTag) {
+                    s->width = 120.0;
+                    s->height = 30.0;
+                }
+                populateControlFields(el, *s, baseDir, defaultStyle, defaultShowLabel);
                 comp = std::move(s);
             } else {
                 auto k = std::make_unique<UiKnob>();
-                k->name = el.attr("label", el.attr("name", ""));
-                k->currentValue = parseAttrDouble(el, "value", 0.0);
-                k->minValue = parseAttrDouble(el, "minValue", 0.0);
-                k->maxValue = parseAttrDouble(el, "maxValue", 1.0);
-                k->filmstripPath = resolveAsset(el.attr("customSkinImage", ""), baseDir);
-                k->frameCount = parseAttrInt(el, "customSkinNumFrames", 1);
-                k->isVertical = (style != "custom_skin_rotary");
-                k->filmstripHorizontal = (ds::toLowerAscii(el.attr("customSkinImageOrientation", "vertical")) == "horizontal");
+                populateControlFields(el, *k, baseDir, defaultStyle, defaultShowLabel);
                 comp = std::move(k);
             }
         } else if (tag == "button") {
             auto b = std::make_unique<UiButton>();
             b->name = el.attr("name", el.attr("text", ""));
-            b->isPressed = (parseAttrDouble(el, "value", 0.0) >= 0.5);
-            for (const auto* st : el.childrenNamed("state")) {
-                const std::string stName = ds::toLowerAscii(st->attr("name", ""));
-                const std::string img = resolveAsset(st->attr("mainImage", ""), baseDir);
-                if (stName == "on" && b->imagePathOn.empty()) b->imagePathOn = img;
-                else if (stName == "off" && b->imagePathOff.empty()) b->imagePathOff = img;
-            }
+            b->style = ds::toLowerAscii(el.attr("style", "text"));
+            b->stateIndex = parseAttrInt(el, "value", 0);
+            b->mainImage = resolveAsset(el.attr("mainImage", ""), baseDir);
+            b->hoverImage = resolveAsset(el.attr("hoverImage", ""), baseDir);
+            b->clickImage = resolveAsset(el.attr("clickImage", ""), baseDir);
+            b->disabledOpacity = parseAttrDouble(el, "disabled", 0.5);
+            b->states = parseControlStates(el, baseDir);
             comp = std::move(b);
         } else if (tag == "label") {
             auto l = std::make_unique<UiLabel>();
             l->text = el.attr("text", "Label");
             l->name = el.attr("name", l->text);
-            l->fontSize = parseAttrInt(el, "textSize", 14);
+            l->fontSize = parseAttrInt(el, "textSize", 12);
             l->colorHex = fromDsColorHex(el.attr("textColor", "FFFFFFFF"), "#FFFFFFFF");
+            l->hAlign = ds::toLowerAscii(el.attr("hAlign", "center"));
+            l->vAlign = ds::toLowerAscii(el.attr("vAlign", "center"));
+            l->orientation = ds::toLowerAscii(el.attr("orientation", "horizontal"));
             comp = std::move(l);
         } else if (tag == "menu") {
             auto m = std::make_unique<UiMenu>();
             m->name = el.attr("name", "Menu");
+            m->selectedIndex = parseAttrInt(el, "value", 1);
+            m->requireSelection = parseAttrBool(el, "requireSelection", true);
+            m->placeholderText = el.attr("placeholderText", "Choose...");
+            m->fontSize = parseAttrInt(el, "textSize", 12);
+            m->textColorHex = fromDsColorHex(el.attr("textColor", "FFFFFFFF"), "#FFFFFFFF");
+            m->bgColorHex = fromDsColorHex(el.attr("backgroundColor", "FF222222"), "#FF222222");
+            m->highlightedTextColorHex =
+                fromDsColorHex(el.attr("highlightedTextColor", "FF000000"), "#FF000000");
+            m->highlightedBgColorHex =
+                fromDsColorHex(el.attr("highlightedBackgroundColor", "FFCCCCCC"), "#FFCCCCCC");
+            m->hAlign = ds::toLowerAscii(el.attr("hAlign", "left"));
+            m->vAlign = ds::toLowerAscii(el.attr("vAlign", "center"));
             for (const auto* opt : el.childrenNamed("option")) {
-                m->options.push_back(opt->attr("name", "Option"));
+                UiMenuOption item;
+                item.name = opt->attr("name", "Option");
+                item.bindings = parseBindings(*opt);
+                m->optionItems.push_back(std::move(item));
             }
             comp = std::move(m);
-        } else if (tag == "xy-pad") {
+        } else if (tag == "xypad" || tag == "xy-pad") {
             auto xy = std::make_unique<UiXYPad>();
-            xy->name = el.attr("name", "XY Pad");
+            xy->parameterName = el.attr("parameterName", "");
+            xy->name = el.attr("name", xy->parameterName.empty() ? "XY Pad" : xy->parameterName);
+            xy->fillColorHex = fromDsColorHex(el.attr("bgColor", "FF121418"), "#FF121418");
+            xy->outlineColorHex = fromDsColorHex(el.attr("outlineColor", "FF454B58"), "#FF454B58");
+            xy->indicatorColorHex = fromDsColorHex(el.attr("markerFillColor", "FFE07A38"), "#FFE07A38");
+            xy->markerOutlineColorHex =
+                fromDsColorHex(el.attr("markerOutlineColor", "FFFFFFFF"), "#FFFFFFFF");
+            xy->markerDiameter = parseAttrDouble(el, "markerDiameter", 10.0);
+            xy->currentX = parseAttrDouble(el, "xValue", 0.5);
+            xy->currentY = parseAttrDouble(el, "yValue", 0.5);
+            if (const auto* xEl = el.firstChild("x")) xy->xBindings = parseBindings(*xEl);
+            if (const auto* yEl = el.firstChild("y")) xy->yBindings = parseBindings(*yEl);
             comp = std::move(xy);
         } else if (tag == "oscilloscope") {
             auto osc = std::make_unique<UiOscilloscope>();
             osc->name = el.attr("name", "Oscilloscope");
+            osc->bgColorHex = fromDsColorHex(el.attr("backgroundColor", "FF000000"), "#FF000000");
+            osc->lineColorHex = fromDsColorHex(el.attr("waveColor", "FF00FF00"), "#FF00FF00");
+            osc->lineThickness = parseAttrDouble(el, "lineThickness", 1.5);
+            osc->showCenterLine = parseAttrBool(el, "showCenterLine", false);
             comp = std::move(osc);
         } else if (tag == "image") {
             auto img = std::make_unique<UiImage>();
             img->name = el.attr("name", "Image");
             img->imagePath = resolveAsset(el.attr("path", ""), baseDir);
+            img->aspectRatioMode = ds::toLowerAscii(el.attr("aspectRatioMode", "preserve"));
+            img->opacity = parseAttrDouble(el, "opacity", 1.0);
             comp = std::move(img);
         } else if (tag == "multiframeimage") {
             auto mf = std::make_unique<UiMultiFrameImage>();
             mf->name = el.attr("name", "MultiFrameImage");
             mf->imagePath = resolveAsset(el.attr("path", ""), baseDir);
             mf->numFrames = parseAttrInt(el, "numFrames", 1);
-            mf->orientation = el.attr("orientation", "vertical");
+            mf->frameRate = std::clamp(parseAttrInt(el, "frameRate", 24), 1, 24);
+            const std::string fmt = ds::toLowerAscii(
+                el.attr("sourceFormat", el.attr("imageStripOrientation", el.attr("orientation", "vertical"))));
+            mf->orientation = (fmt.find("horizontal") != std::string::npos) ? "horizontal" : "vertical";
+            mf->playbackMode = ds::toLowerAscii(el.attr("playbackMode", "forward_loop"));
+            mf->opacity = parseAttrDouble(el, "opacity", 1.0);
             comp = std::move(mf);
         } else if (tag == "rectangle") {
             auto sh = std::make_unique<UiShape>();
             sh->name = el.attr("name", "Rectangle");
             sh->shapeType = "Rectangle";
-            sh->fillColorHex = fromDsColorHex(el.attr("fillColor", "FF404040"), "#404040");
+            sh->fillColorHex = fromDsColorHex(el.attr("fillColor", "FF808080"), "#FF808080");
+            sh->strokeColorHex = fromDsColorHex(el.attr("borderColor", "00000000"), "#00000000");
+            sh->strokeWidth = parseAttrInt(el, "borderThickness", 0);
             comp = std::move(sh);
         } else if (tag == "line") {
             auto ln = std::make_unique<UiLine>();
             ln->name = el.attr("name", "Line");
-            const double x1 = parseAttrDouble(el, "x1", 0.0);
-            const double y1 = parseAttrDouble(el, "y1", 0.0);
-            const double x2 = parseAttrDouble(el, "x2", x1 + 60.0);
-            const double y2 = parseAttrDouble(el, "y2", y1);
-            ln->x = x1;
-            ln->y = y1;
-            ln->width = std::max(1.0, x2 - x1);
-            ln->height = std::max(1.0, y2 - y1);
-            ln->color = fromDsColorHex(el.attr("lineColor", "FFFFFFFF"), "#FFFFFF");
-            ln->thickness = parseAttrInt(el, "lineThickness", 1);
+            ln->x1 = parseAttrDouble(el, "x1", 0.0);
+            ln->y1 = parseAttrDouble(el, "y1", 0.0);
+            ln->x2 = parseAttrDouble(el, "x2", ln->x1 + 60.0);
+            ln->y2 = parseAttrDouble(el, "y2", ln->y1);
+            ln->syncBoundsFromEndpoints();
+            ln->color = fromDsColorHex(el.attr("lineColor", "FFFFFFFF"), "#FFFFFFFF");
+            ln->thickness = parseAttrDouble(el, "lineThickness", 1.0);
             comp = std::move(ln);
         }
 
@@ -597,16 +671,21 @@ void parseUiElements(const XmlElem& parent, ProjectManager* pm, const std::strin
         if (tag != "line") {
             comp->x = parseAttrDouble(el, "x", 0.0);
             comp->y = parseAttrDouble(el, "y", 0.0);
-            comp->width = parseAttrDouble(el, "width", comp->width);
-            comp->height = parseAttrDouble(el, "height", comp->height);
+            if (el.hasAttr("width")) comp->width = parseAttrDouble(el, "width", comp->width);
+            if (el.hasAttr("height")) {
+                comp->height = parseAttrDouble(el, "height", comp->height);
+            } else if (tag == "labeled-knob" || tag == "knob" || tag == "control") {
+                // DS square knob default when height is omitted (e.g. The One Pipe Organ)
+                comp->height = comp->width;
+            }
         }
         comp->zIndex = zOrder++;
         comp->tabName = curTab;
+        comp->tags = el.attr("tags", "");
         comp->tooltip = el.attr("tooltip", "");
+        comp->visible = parseAttrBool(el, "visible", true);
+        comp->enabled = parseAttrBool(el, "enabled", true);
         comp->bindings = parseBindings(el);
-        if (!comp->bindings.empty()) {
-            comp->targetProperty = comp->bindings.front().parameter;
-        }
         pm->addUiComponent(std::move(comp));
         ++res.uiControlCount;
     }
@@ -699,7 +778,13 @@ DsImportResult populateFromXml(ProjectManager* pm, const std::string& xmlText,
             uiState->setBgImage(resolveAsset(uiEl->attr("bgImage"), baseDir));
         }
         if (uiEl->hasAttr("bgColor")) {
-            uiState->setBgColorHex(fromDsColorHex(uiEl->attr("bgColor"), "#111216"));
+            uiState->setBgColorHex(fromDsColorHex(uiEl->attr("bgColor"), "#FF111216"));
+        }
+        if (uiEl->hasAttr("coverArt")) {
+            uiState->setCoverArt(resolveAsset(uiEl->attr("coverArt"), baseDir));
+        }
+        if (uiEl->hasAttr("layoutMode")) {
+            uiState->setLayoutMode(ds::toLowerAscii(uiEl->attr("layoutMode")));
         }
         std::vector<std::string> tabNames;
         for (const auto* tabEl : uiEl->childrenNamed("tab")) {
@@ -712,10 +797,11 @@ DsImportResult populateFromXml(ProjectManager* pm, const std::string& xmlText,
             uiState->setTabNames(tabNames);
             uiState->setActiveTabName(tabNames.front());
         }
-        const std::string bgMode = ds::toLowerAscii(uiEl->attr("bgMode", "stretch"));
+        const std::string bgMode = ds::toLowerAscii(uiEl->attr("bgMode", "top_left"));
         if (bgMode == "center") uiState->setBgMode(BgMode::Center);
-        else if (bgMode == "top_left" || bgMode == "absolute") uiState->setBgMode(BgMode::Absolute);
-        else uiState->setBgMode(BgMode::Stretch);
+        else if (bgMode == "absolute") uiState->setBgMode(BgMode::Absolute);
+        else if (bgMode == "stretch") uiState->setBgMode(BgMode::Stretch);
+        else uiState->setBgMode(BgMode::TopLeft);
 
         if (const auto* kbEl = uiEl->firstChild("keyboard")) {
             std::vector<KeyboardColor> colors;
@@ -723,7 +809,7 @@ DsImportResult populateFromXml(ProjectManager* pm, const std::string& xmlText,
                 KeyboardColor kc;
                 kc.loNote = parseAttrInt(*colEl, "loNote", 0);
                 kc.hiNote = parseAttrInt(*colEl, "hiNote", 127);
-                kc.color = ds::replaceAll(colEl->attr("color", "FF000000"), "#", "");
+                kc.color = ds::toDsXmlArgb(colEl->attr("color", "FF000000"), "FF000000");
                 colors.push_back(std::move(kc));
             }
             audioState->setKeyboardColors(colors);
@@ -854,6 +940,7 @@ DsImportResult populateFromXml(ProjectManager* pm, const std::string& xmlText,
         for (const auto* gEl : groupsEl->childrenNamed("group")) {
             auto sg = std::make_unique<SampleGroup>();
             sg->name = gEl->attr("name", "Group " + std::to_string(groupIdx + 1));
+            sg->bypassed = !parseAttrBool(*gEl, "enabled", true);
             sg->volume = parseDbValue(gEl->attr("volume", "0dB"), 0.0);
             sg->pan = parseAttrDouble(*gEl, "pan", 0.0);
             sg->tuning = parseAttrDouble(*gEl, "tuning", 0.0);

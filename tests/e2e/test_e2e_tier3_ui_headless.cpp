@@ -79,7 +79,13 @@ TEST_CASE("Tier 3 E2E: Headless MainWindow workspaces, themes/WCAG, i18n, and UA
 
     auto knob = std::make_unique<UiKnob>();
     knob->name = "ReverbSize";
-    knob->targetNodeId = revId;
+    UiBinding revBind;
+    revBind.type = "effect";
+    revBind.level = "instrument";
+    revBind.position = 0;
+    revBind.parameter = "FX_REVERB_WET_LEVEL";
+    revBind.targetNodeId = revId;
+    knob->bindings.push_back(revBind);
     const ds::Uuid knobId = knob->id;
     undo->push(std::make_unique<AddUiComponentCommand>(pm, std::move(knob)));
     win.selection().selectUiComponent(knobId);

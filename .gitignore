@@ -26,6 +26,7 @@ Makefile
 *.dir/
 .vs/
 Deploy/
+dist/
 vcpkg_installed/
 vcpkg/
 *.vst3
@@ -36,3 +37,5 @@ tests/golden_output/
 out*.txt
 last_project.json
 scratch/
+_decent-sampler-standalone/
+_decentsampler-examples/

@@ -243,7 +243,12 @@ TEST_CASE("ProjectManager and UndoStack maintain referential integrity and round
 
     auto knob = std::make_unique<UiKnob>();
     knob->name = "BusVol";
-    knob->targetNodeId = busId;
+    UiBinding kbBind;
+    kbBind.type = "amp";
+    kbBind.level = "bus";
+    kbBind.targetNodeId = busId;
+    kbBind.parameter = "AMP_VOLUME";
+    knob->bindings.push_back(kbBind);
     const ds::Uuid knobId = knob->id;
     pm.addUiComponent(std::move(knob));
 
@@ -292,10 +297,10 @@ TEST_CASE("ProjectManager and UndoStack maintain referential integrity and round
     // Removing referenced Bus and FX cleans references and restores on undo()
     pm.getUndoStack()->push(std::make_unique<RemoveNodeCommand>(&pm, busId));
     REQUIRE(static_cast<SampleGroup*>(pm.getNode(sgId))->outputBusId.isNull());
-    REQUIRE(pm.getUiComponent(knobId)->targetNodeId.isNull());
+    REQUIRE(pm.getUiComponent(knobId)->bindings.front().targetNodeId.isNull());
     pm.getUndoStack()->undo();
     REQUIRE(static_cast<SampleGroup*>(pm.getNode(sgId))->outputBusId == busId);
-    REQUIRE(pm.getUiComponent(knobId)->targetNodeId == busId);
+    REQUIRE(pm.getUiComponent(knobId)->bindings.front().targetNodeId == busId);
 
     pm.getUndoStack()->push(std::make_unique<RemoveNodeCommand>(&pm, fxId));
     REQUIRE(static_cast<SampleGroup*>(pm.getNode(sgId))->insertEffects.empty());

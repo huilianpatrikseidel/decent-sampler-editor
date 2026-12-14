@@ -1,4 +1,4 @@
-# Decent Sampler Editor — Agent & Contributor Guide
+# Decent Sampler Editor — Contributor & Architecture Guide
 
 A pure **C++20 + Gauderio UI Kit (`guik`)** desktop IDE for authoring Decent Sampler and SFZ instruments: map samples, design instrument GUIs with a GPU SDF canvas, audition via a lock-free real-time audio engine + VST3 plugins, and export `.dspreset` / `.dslibrary` / `.sfz`. Zero Qt dependency.
 

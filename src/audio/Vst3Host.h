@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
@@ -102,6 +104,10 @@ private:
 
     std::function<void(int, float)> m_onParamEdit;
     std::function<void(int, int)> m_onResizeRequested;
+
+    static constexpr int kMaxTrackedParams = 64;
+    std::array<std::atomic<float>, kMaxTrackedParams> m_pendingParamValues{};
+    std::array<std::atomic<uint8_t>, kMaxTrackedParams> m_pendingParamDirty{};
 
     bool initPlugin();
 };

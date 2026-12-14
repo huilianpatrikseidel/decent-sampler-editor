@@ -27,7 +27,7 @@ namespace ds {
 namespace {
 std::mutex g_overrideMutex;
 std::string g_appDataOverride;
-constexpr const char* kLegacyAppName = "Decent Sampler & SFZ IDE";
+constexpr const char* kAppDirName = "Decent Sampler Editor";
 } // namespace
 
 void setAppDataDirOverride(std::string dir) {
@@ -78,7 +78,6 @@ std::string appDataDir() {
 
     std::string base;
 #if defined(_WIN32)
-    // Match Qt's QStandardPaths::AppDataLocation (FOLDERID_RoamingAppData/<AppName>)
     PWSTR folder = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &folder)) && folder) {
         base = cleanPath(fromWide(folder));
@@ -87,19 +86,19 @@ std::string appDataDir() {
     if (base.empty()) {
         if (const char* env = std::getenv("APPDATA")) base = cleanPath(env);
     }
-    const std::string dir = joinPath(base, kLegacyAppName);
+    const std::string dir = joinPath(base, kAppDirName);
 #elif defined(__APPLE__)
     if (const char* home = std::getenv("HOME")) {
         base = joinPath(home, "Library/Application Support");
     }
-    const std::string dir = joinPath(base, kLegacyAppName);
+    const std::string dir = joinPath(base, kAppDirName);
 #else
     if (const char* xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg) {
         base = cleanPath(xdg);
     } else if (const char* home = std::getenv("HOME")) {
         base = joinPath(home, ".local/share");
     }
-    const std::string dir = joinPath(base, kLegacyAppName);
+    const std::string dir = joinPath(base, kAppDirName);
 #endif
     createDirectories(dir);
     return dir;

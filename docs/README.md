@@ -1,6 +1,6 @@
 # Documentation
 
-Start with [`../CLAUDE.md`](../CLAUDE.md) — it holds the build commands, the repo map
+Start with [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — it holds the build commands, the repo map
 and the invariants that are expensive to rediscover. Everything here goes deeper.
 
 | Folder | Contents |

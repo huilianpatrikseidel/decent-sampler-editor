@@ -39,8 +39,12 @@ void RemoveNodeCommand::undo() {
         }
         for (const auto& cid : m_savedUiTargetComponents) {
             if (UiComponent* c = m_pm->getUiComponent(cid)) {
-                c->targetNodeId = m_nodeId;
-                m_pm->setUiComponentModified(cid, "targetNodeId");
+                c->forEachBinding([&](UiBinding& b) {
+                    if (b.targetNodeId.isNull()) {
+                        b.targetNodeId = m_nodeId;
+                    }
+                });
+                m_pm->setUiComponentModified(cid, "bindings");
             }
         }
     }
@@ -86,9 +90,12 @@ void RemoveNodeCommand::redo() {
     }
 
     for (const auto& [cid, comp] : m_pm->getAllUiComponents()) {
-        if (comp && comp->targetNodeId == m_nodeId) {
-            m_savedUiTargetComponents.push_back(cid);
-        }
+        if (!comp) continue;
+        bool hasTarget = false;
+        comp->forEachBinding([&](const UiBinding& b) {
+            if (b.targetNodeId == m_nodeId) hasTarget = true;
+        });
+        if (hasTarget) m_savedUiTargetComponents.push_back(cid);
     }
 
     m_savedNode = m_pm->removeNode(m_nodeId);

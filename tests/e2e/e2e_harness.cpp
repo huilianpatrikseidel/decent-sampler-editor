@@ -839,7 +839,7 @@ bool writeFilmstripPng(const std::string& path, int frameW, int frameH,
 }
 
 // ---------------------------------------------------------------------------
-// Legacy SQLite libraries.db & JSON v2.0.0 Builders
+// SQLite libraries.db & JSON v1.0.0 Builders
 // ---------------------------------------------------------------------------
 bool createLegacyLibrariesDb(const std::string& dbPath,
                              const std::vector<LegacyDbProjectRow>& rows,
@@ -1267,59 +1267,59 @@ LegacyProjectResult buildLegacyProjectJsonV2(const LegacyProjectSpec& spec) {
         const auto addUi = [&](json uObj) {
             const std::string cid = uuid.next(true);
             uObj["id"] = cid;
-            if (!uObj.contains("targetNodeId")) {
-                uObj["targetNodeId"] = "{00000000-0000-0000-0000-000000000000}";
-            }
-            if (!uObj.contains("targetProperty")) {
-                uObj["targetProperty"] = "";
+            if (!uObj.contains("bindings")) {
+                uObj["bindings"] = nlohmann::json::array();
             }
             if (pIdx == 0) res.uiComponentIdsBraced.push_back(cid);
             uiComponents.push_back(std::move(uObj));
         };
 
         if (spec.includeAllUiComponents) {
+            const json kFilterBinding = {
+                {"type", "effect"}, {"level", "instrument"}, {"position", 0},
+                {"parameter", "FX_FILTER_FREQUENCY"}, {"translation", "linear"},
+                {"translationOutputMin", 80.0}, {"translationOutputMax", 18000.0},
+                {"targetNodeId", groupId}
+            };
             addUi({{"type", "UiKnob"}, {"name", "CutoffKnob"}, {"x", 40.0}, {"y", 60.0},
                    {"width", 60.0}, {"height", 60.0}, {"zIndex", 1},
-                   {"targetNodeId", groupId}, {"targetProperty", "filterCutoff"},
-                   {"filmstripPath", spec.filmstripPath}, {"frameCount", 16}, {"isVertical", true}, {"currentValue", 0.5}});
+                   {"style", "rotary_vertical_drag"}, {"bindings", json::array({kFilterBinding})},
+                   {"filmstripPath", spec.filmstripPath}, {"frameCount", 16}, {"currentValue", 0.5}});
             addUi({{"type", "UiSlider"}, {"name", "GainSlider"}, {"x", 120.0}, {"y", 60.0},
-                   {"width", 30.0}, {"height", 120.0}, {"zIndex", 1},
-                   {"filmstripPath", spec.filmstripPath}, {"frameCount", 16}, {"isVertical", true}, {"currentValue", 0.7}});
-            addUi({{"type", "UiButton"}, {"name", "ModeBtn"}, {"x", 180.0}, {"y", 60.0},
-                   {"width", 80.0}, {"height", 30.0}, {"zIndex", 1},
-                   {"imagePathOn", spec.buttonOnPath}, {"imagePathOff", spec.buttonOffPath},
-                   {"isToggle", true}, {"isPressed", false}});
+                   {"width", 30.0}, {"height", 120.0}, {"zIndex", 1}, {"style", "linear_vertical"},
+                   {"filmstripPath", spec.filmstripPath}, {"frameCount", 16}, {"currentValue", 0.7}});
+            addUi({{"type", "UiButton"}, {"name", "Solo"}, {"x", 180.0}, {"y", 60.0},
+                   {"width", 80.0}, {"height", 30.0}, {"zIndex", 1}, {"style", "image"},
+                   {"mainImage", spec.buttonOnPath}, {"hoverImage", spec.buttonOffPath},
+                   {"states", json::array({{{"name", "Off"}, {"mainImage", spec.buttonOffPath}},
+                                           {{"name", "On"}, {"mainImage", spec.buttonOnPath}}})}});
             addUi({{"type", "UiLabel"}, {"name", "TitleLabel"}, {"x", 40.0}, {"y", 20.0},
                    {"width", 140.0}, {"height", 24.0}, {"zIndex", 2},
-                   {"text", "Legacy Patch"}, {"font", "Jost"}, {"fontSize", 14}, {"colorHex", "#FFFFFF"}});
+                   {"text", "Modern Patch"}, {"font", "Jost"}, {"fontSize", 14}, {"colorHex", "#FFFFFFFF"}});
             addUi({{"type", "UiShape"}, {"name", "PanelRect"}, {"x", 20.0}, {"y", 15.0},
                    {"width", 300.0}, {"height", 180.0}, {"zIndex", 0},
-                   {"shapeType", "Rectangle"}, {"fillColorHex", "#252525"}, {"strokeColorHex", "#555555"}, {"strokeWidth", 1}});
+                   {"shapeType", "Rectangle"}, {"fillColorHex", "#FF252525"}, {"strokeColorHex", "#FF555555"}, {"strokeWidth", 1}});
             addUi({{"type", "UiImage"}, {"name", "LogoImg"}, {"x", 340.0}, {"y", 20.0},
                    {"width", 80.0}, {"height", 80.0}, {"zIndex", 1},
                    {"imagePath", spec.uiImagePath}});
             addUi({{"type", "UiMultiFrameImage"}, {"name", "MeterImg"}, {"x", 440.0}, {"y", 20.0},
                    {"width", 60.0}, {"height", 60.0}, {"zIndex", 1},
                    {"imagePath", spec.filmstripPath}, {"numFrames", 16}, {"orientation", "vertical"}});
-            addUi({{"type", "UiLine"}, {"name", "Divider"}, {"x", 20.0}, {"y", 210.0},
-                   {"width", 400.0}, {"height", 2.0}, {"zIndex", 1},
-                   {"color", "#FF6600"}, {"thickness", 2}});
+            addUi({{"type", "UiLine"}, {"name", "Divider"},
+                   {"x1", 20.0}, {"y1", 210.0}, {"x2", 420.0}, {"y2", 210.0},
+                   {"x", 20.0}, {"y", 210.0}, {"width", 400.0}, {"height", 1.0}, {"zIndex", 1},
+                   {"color", "#FFFF6600"}, {"thickness", 2.0}});
             addUi({{"type", "UiMenu"}, {"name", "PresetMenu"}, {"x", 180.0}, {"y", 110.0},
                    {"width", 120.0}, {"height", 24.0}, {"zIndex", 2},
-                   {"options", json::array({"Clean", "Warm"})}, {"font", "Jost"}, {"fontSize", 12},
-                   {"textColorHex", "#FFFFFF"}, {"bgColorHex", "#222222"}});
+                   {"optionItems", json::array({{{"name", "Clean"}}, {{"name", "Warm"}}})},
+                   {"font", "Jost"}, {"fontSize", 12},
+                   {"textColorHex", "#FFFFFFFF"}, {"bgColorHex", "#FF222222"}});
             addUi({{"type", "UiXYPad"}, {"name", "XY"}, {"x", 520.0}, {"y", 20.0},
                    {"width", 100.0}, {"height", 100.0}, {"zIndex", 1},
-                   {"fillColorHex", "#181818"}, {"indicatorColorHex", "#FF6600"}, {"currentX", 0.5}, {"currentY", 0.5}});
+                   {"fillColorHex", "#FF181818"}, {"indicatorColorHex", "#FFFF6600"}, {"currentX", 0.5}, {"currentY", 0.5}});
             addUi({{"type", "UiOscilloscope"}, {"name", "Scope"}, {"x", 520.0}, {"y", 130.0},
                    {"width", 150.0}, {"height", 50.0}, {"zIndex", 1},
-                   {"lineColorHex", "#FF6600"}, {"bgColorHex", "#111111"}});
-            addUi({{"type", "UiKeyboard"}, {"name", "Kb"}, {"x", 40.0}, {"y", 240.0},
-                   {"width", 400.0}, {"height", 60.0}, {"zIndex", 1},
-                   {"loNote", 36}, {"hiNote", 84}, {"colorHex", "#FFFFFF"}});
-            addUi({{"type", "UiTab"}, {"name", "Tabs"}, {"x", 40.0}, {"y", 310.0},
-                   {"width", 200.0}, {"height", 30.0}, {"zIndex", 1},
-                   {"pages", json::array({"Main", "FX"})}});
+                   {"lineColorHex", "#FFFF6600"}, {"bgColorHex", "#FF111111"}});
         }
 
         json audioObj = {
@@ -1362,7 +1362,7 @@ LegacyProjectResult buildLegacyProjectJsonV2(const LegacyProjectSpec& spec) {
     const int clampedActive = std::clamp(spec.activePresetIndex, 0,
                                          static_cast<int>(names.size()) - 1);
     json root = {
-        {"version", "2.0.0"},
+        {"version", "1.0.0"},
         {"projectName", spec.projectName},
         {"activePresetIndex", clampedActive},
         {"presets", presetsJson}

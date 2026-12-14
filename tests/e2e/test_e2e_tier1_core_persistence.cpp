@@ -8,7 +8,7 @@
 #include "core/ProjectSerializer.h"
 #include "e2e_harness.h"
 
-TEST_CASE("Tier 1 E2E: legacy SQLite DB migration and full JSON v2.0.0 project round-trip", "[e2e][tier1]") {
+TEST_CASE("Tier 1 E2E: SQLite DB & full JSON v1.0.0 project round-trip", "[e2e][tier1]") {
     ds_e2e::AppDataOverrideGuard envGuard;
 
     ds_e2e::LegacyProjectSpec spec;
@@ -25,7 +25,7 @@ TEST_CASE("Tier 1 E2E: legacy SQLite DB migration and full JSON v2.0.0 project r
     const auto built = ds_e2e::buildLegacyProjectJsonV2(spec);
     REQUIRE_FALSE(built.jsonText.empty());
     REQUIRE(built.effectIdsBraced.size() == 12);
-    REQUIRE(built.uiComponentIdsBraced.size() == 13);
+    REQUIRE(built.uiComponentIdsBraced.size() == 11);
 
     std::vector<int> insertedIds;
     std::string dbErr;
@@ -47,7 +47,7 @@ TEST_CASE("Tier 1 E2E: legacy SQLite DB migration and full JSON v2.0.0 project r
     REQUIRE(pm.loadProject(records[0].projectData, records[0].id));
     REQUIRE(pm.getCurrentProjectId() == records[0].id);
     REQUIRE(pm.getAllNodes().size() >= 14);
-    REQUIRE(pm.getAllUiComponents().size() == 13);
+    REQUIRE(pm.getAllUiComponents().size() == 11);
     REQUIRE(pm.getPresetManager()->getPresetCount() == 2);
     REQUIRE(pm.getAudioState()->getGlobalLfos().size() == built.lfoIdsUnbraced.size());
     REQUIRE(pm.getAudioState()->getGlobalMacros().size() == built.macroIdsUnbraced.size());

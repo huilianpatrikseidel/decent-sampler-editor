@@ -13,6 +13,7 @@
 #include "pluginterfaces/vst/ivstcomponent.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "pluginterfaces/vst/ivstmessage.h"
+#include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "public.sdk/source/vst/hosting/module.h"
 #include "public.sdk/source/vst/utility/stringconvert.h"
 
@@ -246,13 +247,103 @@ void Vst3Host::unloadPlugin() {
     m_module = nullptr;
 }
 
+namespace {
+
+class RtParamQueue final : public Steinberg::Vst::IParamValueQueue {
+public:
+    void set(Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue val) noexcept {
+        m_id = id;
+        m_val = val;
+    }
+
+    Steinberg::tresult PLUGIN_API queryInterface(const Steinberg::TUID _iid, void** obj) override {
+        if (std::memcmp(_iid, Steinberg::Vst::IParamValueQueue::iid, sizeof(Steinberg::TUID)) == 0 ||
+            std::memcmp(_iid, Steinberg::FUnknown::iid, sizeof(Steinberg::TUID)) == 0) {
+            *obj = this;
+            return Steinberg::kResultTrue;
+        }
+        *obj = nullptr;
+        return Steinberg::kNoInterface;
+    }
+    Steinberg::uint32 PLUGIN_API addRef() override { return 1; }
+    Steinberg::uint32 PLUGIN_API release() override { return 1; }
+
+    Steinberg::Vst::ParamID PLUGIN_API getParameterId() override { return m_id; }
+    Steinberg::int32 PLUGIN_API getPointCount() override { return 1; }
+    Steinberg::tresult PLUGIN_API getPoint(Steinberg::int32 index,
+                                           Steinberg::int32& sampleOffset,
+                                           Steinberg::Vst::ParamValue& value) override {
+        if (index != 0) return Steinberg::kInvalidArgument;
+        sampleOffset = 0;
+        value = m_val;
+        return Steinberg::kResultTrue;
+    }
+    Steinberg::tresult PLUGIN_API addPoint(Steinberg::int32, Steinberg::Vst::ParamValue,
+                                           Steinberg::int32&) override {
+        return Steinberg::kNotImplemented;
+    }
+
+private:
+    Steinberg::Vst::ParamID m_id{0};
+    Steinberg::Vst::ParamValue m_val{0.0};
+};
+
+class RtParameterChanges final : public Steinberg::Vst::IParameterChanges {
+public:
+    void clear() noexcept { m_count = 0; }
+
+    void push(Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue val) noexcept {
+        if (m_count >= kMaxQueues) return;
+        m_queues[static_cast<size_t>(m_count)].set(id, val);
+        ++m_count;
+    }
+
+    Steinberg::tresult PLUGIN_API queryInterface(const Steinberg::TUID _iid, void** obj) override {
+        if (std::memcmp(_iid, Steinberg::Vst::IParameterChanges::iid, sizeof(Steinberg::TUID)) == 0 ||
+            std::memcmp(_iid, Steinberg::FUnknown::iid, sizeof(Steinberg::TUID)) == 0) {
+            *obj = this;
+            return Steinberg::kResultTrue;
+        }
+        *obj = nullptr;
+        return Steinberg::kNoInterface;
+    }
+    Steinberg::uint32 PLUGIN_API addRef() override { return 1; }
+    Steinberg::uint32 PLUGIN_API release() override { return 1; }
+
+    Steinberg::int32 PLUGIN_API getParameterCount() override { return m_count; }
+    Steinberg::Vst::IParamValueQueue* PLUGIN_API getParameterData(Steinberg::int32 index) override {
+        if (index < 0 || index >= m_count) return nullptr;
+        return &m_queues[static_cast<size_t>(index)];
+    }
+    Steinberg::Vst::IParamValueQueue* PLUGIN_API addParameterData(const Steinberg::Vst::ParamID&,
+                                                                   Steinberg::int32&) override {
+        return nullptr;
+    }
+
+private:
+    static constexpr Steinberg::int32 kMaxQueues = 64;
+    std::array<RtParamQueue, kMaxQueues> m_queues{};
+    Steinberg::int32 m_count{0};
+};
+
+} // namespace
+
 void Vst3Host::processAudio(float** inputs, int numInputs, float** outputs, int numOutputs, int numSamples) {
     if (!m_processor) return;
+
+    RtParameterChanges rtParams;
+    for (int i = 0; i < kMaxTrackedParams; ++i) {
+        if (m_pendingParamDirty[static_cast<size_t>(i)].exchange(0, std::memory_order_acq_rel) != 0) {
+            rtParams.push(static_cast<Vst::ParamID>(i),
+                          static_cast<Vst::ParamValue>(m_pendingParamValues[static_cast<size_t>(i)].load(std::memory_order_relaxed)));
+        }
+    }
 
     Vst::ProcessData data{};
     data.numSamples = numSamples;
     data.symbolicSampleSize = Vst::kSample32;
     data.processMode = Vst::kRealtime;
+    data.inputParameterChanges = (rtParams.getParameterCount() > 0) ? &rtParams : nullptr;
 
     Vst::AudioBusBuffers inputBus{};
     inputBus.numChannels = numInputs;
@@ -276,6 +367,10 @@ void Vst3Host::setParameter(int paramId, float normalizedValue) {
     if (m_controller) {
         m_controller->setParamNormalized(static_cast<Vst::ParamID>(paramId),
                                          static_cast<Vst::ParamValue>(normalizedValue));
+    }
+    if (paramId >= 0 && paramId < kMaxTrackedParams) {
+        m_pendingParamValues[static_cast<size_t>(paramId)].store(normalizedValue, std::memory_order_relaxed);
+        m_pendingParamDirty[static_cast<size_t>(paramId)].store(1, std::memory_order_release);
     }
 }
 

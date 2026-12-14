@@ -34,6 +34,13 @@ public:
     [[nodiscard]] std::string language() const;
     void setLanguage(std::string_view lang);
 
+    // Updates
+    [[nodiscard]] bool autoCheckUpdates() const;
+    void setAutoCheckUpdates(bool enabled);
+
+    [[nodiscard]] std::string skippedUpdateVersion() const;
+    void setSkippedUpdateVersion(std::string_view version);
+
 private:
     AppSettings();
     AppSettings(const AppSettings&) = delete;
@@ -50,4 +57,6 @@ private:
     int m_midiPortIndex = 0;
     std::string m_theme = "dark";
     std::string m_language = "system";
+    bool m_autoCheckUpdates = true;
+    std::string m_skippedUpdateVersion;
 };

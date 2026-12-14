@@ -2,11 +2,11 @@
 
 CMake with `FetchContent` (`~/.local/guik-deps` cache reused automatically when present). **No vcpkg and zero Qt** — dependencies: Gauderio UI Kit (`guik`: SDL3, Yoga, FreeType, HarfBuzz, nlohmann_json), miniaudio, FFTConvolver, sqlite3, stb_image (vendored in `src/thirdparty`), RtMidi, miniz, concurrentqueue, and the Steinberg VST3 SDK (`SMTG_ENABLE_VSTGUI_SUPPORT=OFF`). On Linux, MIDI uses PipeWire (`libpipewire-0.3`), PipeWire-JACK/JACK, and ALSA (`alsa-lib`).
 
-Commands are in [../../CLAUDE.md](../../CLAUDE.md).
+Commands are in [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Target layout
 
-Libraries plus executables (`DecentSamplerEditor` and 13 bundled `.vst3` plugins), listed in [../../CLAUDE.md](../../CLAUDE.md). Each shared library uses explicit `*_EXPORT` macros and `*_BUILD` compile definitions.
+Libraries plus executables (`DecentSamplerEditor` and 13 bundled `.vst3` plugins), listed in [../../CONTRIBUTING.md](../../CONTRIBUTING.md). Each shared library uses explicit `*_EXPORT` macros and `*_BUILD` compile definitions.
 
 ## Symbol export
 

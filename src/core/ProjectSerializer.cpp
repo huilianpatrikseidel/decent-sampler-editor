@@ -19,24 +19,21 @@ bool ProjectSerializer::loadProject(ProjectManager* pm, const std::string& proje
     if (!root.is_object()) return false;
 
     pm->clearProjectNodes();
-    const std::string version = root.value("version", std::string{});
     pm->setCurrentProjectName(root.value("projectName", std::string("Untitled")));
     pm->setProjectBaseDir(root.value("projectBaseDir", std::string{}));
 
     presetMgr->getPresets().clear();
 
-    if (version == "2.0.0") {
+    if (root.contains("presets") && root["presets"].is_array()) {
         presetMgr->setActivePresetIndex(root.value("activePresetIndex", 0));
-        if (root.contains("presets") && root["presets"].is_array()) {
-            for (const auto& pObj : root["presets"]) {
-                if (!pObj.is_object()) continue;
-                PresetManager::Preset p;
-                p.name = pObj.value("name", std::string("Init"));
-                p.state = pObj.contains("state") && pObj["state"].is_object()
-                    ? pObj["state"]
-                    : nlohmann::json::object();
-                presetMgr->getPresets().push_back(std::move(p));
-            }
+        for (const auto& pObj : root["presets"]) {
+            if (!pObj.is_object()) continue;
+            PresetManager::Preset p;
+            p.name = pObj.value("name", std::string("Init"));
+            p.state = pObj.contains("state") && pObj["state"].is_object()
+                ? pObj["state"]
+                : nlohmann::json::object();
+            presetMgr->getPresets().push_back(std::move(p));
         }
         if (presetMgr->getPresets().empty()) {
             presetMgr->clear();
@@ -46,7 +43,7 @@ bool ProjectSerializer::loadProject(ProjectManager* pm, const std::string& proje
             deserializeState(pm, presetMgr->getPresets()[static_cast<size_t>(activeIdx)].state);
         }
     } else if (root.contains("audio") || root.contains("ui") || root.contains("graph")) {
-        // Legacy single-preset format fallback
+        // Single-preset flat JSON layout
         presetMgr->clear();
         deserializeState(pm, root);
     } else {
@@ -73,7 +70,7 @@ std::string ProjectSerializer::saveProject(ProjectManager* pm) {
     }
 
     nlohmann::json root = {
-        {"version", "2.0.0"},
+        {"version", "1.0.0"},
         {"projectName", pm->getCurrentProjectName()},
         {"projectBaseDir", pm->getProjectBaseDir()},
         {"activePresetIndex", activeIdx},

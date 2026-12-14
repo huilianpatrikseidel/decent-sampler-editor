@@ -87,7 +87,7 @@ Analysis tasks execute asynchronously on dedicated worker threads (`std::thread`
 
 Everything in the model is decibels. `AudioGraphBuilder` converts with
 `DecibelUtils::dbToLinear` before anything reaches a voice or `GlobalAudioState`. Getting
-this wrong renders unity-gain channels silent — see [../../CLAUDE.md](../../CLAUDE.md).
+this wrong renders unity-gain channels silent — see [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Sample rate
 

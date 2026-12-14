@@ -116,6 +116,8 @@ private:
     uint64_t m_realtimeWatchId{0};
     float m_meterDecayRemainingSec{0.0f};
     bool m_allowForceClose{false};
+    bool m_headlessOffscreen{false};
+    bool m_startupUpdateChecked{false};
     std::shared_ptr<std::atomic<bool>> m_alive{std::make_shared<std::atomic<bool>>(true)};
     std::vector<ds::ScopedConnection> m_connections;
 };

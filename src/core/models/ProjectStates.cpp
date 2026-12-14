@@ -11,9 +11,11 @@ void UiStateModel::clear() {
     m_height = 375;
     m_bgImage.clear();
     m_bgColorHex.clear();
+    m_coverArt.clear();
+    m_layoutMode = "relative";
     m_tabNames = {"main"};
     m_activeTabName = "main";
-    m_bgMode = BgMode::Stretch;
+    m_bgMode = BgMode::TopLeft;
     m_viewportX = 0.0;
     m_viewportY = 0.0;
     m_viewportZoom = 1.0;
@@ -59,6 +61,20 @@ void UiStateModel::setBgMode(BgMode mode) {
 void UiStateModel::setBgColorHex(const std::string& hex) {
     if (m_bgColorHex != hex) {
         m_bgColorHex = hex;
+        onStateModified.emit();
+    }
+}
+
+void UiStateModel::setCoverArt(const std::string& path) {
+    if (m_coverArt != path) {
+        m_coverArt = path;
+        onStateModified.emit();
+    }
+}
+
+void UiStateModel::setLayoutMode(const std::string& mode) {
+    if (m_layoutMode != mode) {
+        m_layoutMode = mode;
         onStateModified.emit();
     }
 }

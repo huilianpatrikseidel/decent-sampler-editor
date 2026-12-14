@@ -41,6 +41,7 @@ public:
 private:
     void deleteSelectedComponent();
     void updateZoomLabel();
+    void updateApplyDefaultsButton();
 
     guik::ApplicationContext& m_app;
     ApplicationController& m_ctrl;
@@ -48,12 +49,14 @@ private:
 
     guik::Widget* m_root{nullptr};
     guik::SegmentedButton* m_modeSeg{nullptr};
+    guik::Button* m_applyDefaultsBtn{nullptr};
     guik::DropdownList* m_tabCombo{nullptr};
     guik::Button* m_addTabBtn{nullptr};
     guik::Button* m_gridBtn{nullptr};
     guik::Button* m_zoomOutBtn{nullptr};
     guik::Button* m_zoomResetBtn{nullptr};
     guik::Button* m_zoomInBtn{nullptr};
+    guik::Button* m_zoomFitBtn{nullptr};
     guik::Button* m_delBtn{nullptr};
     guik::Label* m_sizeLabel{nullptr};
     DsNativeCanvas* m_canvas{nullptr};

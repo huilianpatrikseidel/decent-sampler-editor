@@ -115,6 +115,7 @@ void PropertiesInspectorView::refresh() {
 
 void PropertiesInspectorView::buildUiComponentInspector(UiComponent* comp) {
     auto* pm = m_ctrl.getProjectManager();
+    (void)pm;
     auto* sec = m_content->emplaceChild<guik::CollapsibleSection>(comp->type, comp->name, true, &m_app);
     auto* host = sec->content();
     host->style().direction = guik::FlexDirection::Column;
@@ -178,157 +179,234 @@ void PropertiesInspectorView::buildUiComponentInspector(UiComponent* comp) {
         });
     };
 
+    auto addDropdownField = [&](const std::string& lbl, const std::string& prop,
+                              const std::vector<std::string>& opts, const std::string& curVal) {
+        auto* ff = host->emplaceChild<guik::FormField>(lbl, guik::FormFieldLayout::Column, &m_app);
+        auto* cb = ff->setControl<guik::DropdownList>(&m_app);
+        cb->setOptions(opts);
+        size_t selIdx = 0;
+        for (size_t oi = 0; oi < opts.size(); ++oi) {
+            if (ds::toLowerAscii(opts[oi]) == ds::toLowerAscii(curVal)) {
+                selIdx = oi;
+                break;
+            }
+        }
+        cb->setSelectedIndex(selIdx, false);
+        cb->onSelectionChanged.connect([this, id, prop, opts, oldVal = curVal](size_t idx, std::string_view) {
+            if (m_syncing || idx >= opts.size()) return;
+            auto* pmLocal = m_ctrl.getProjectManager();
+            pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
+                pmLocal, id, prop, oldVal, opts[idx]));
+        });
+    };
+
     addTextField("Name", "name", comp->name);
     {
         auto* r1 = makePairRow();
-        addNumFieldInto(r1, "X", "x", 0.0, 4096.0, 1.0, comp->x, "Horizontal position (px)");
-        addNumFieldInto(r1, "Y", "y", 0.0, 4096.0, 1.0, comp->y, "Vertical position (px)");
+        addNumFieldInto(r1, "X", "x", -512.0, 4096.0, 1.0, comp->x, "Horizontal position (px)");
+        addNumFieldInto(r1, "Y", "y", -512.0, 4096.0, 1.0, comp->y, "Vertical position (px)");
         auto* r2 = makePairRow();
-        addNumFieldInto(r2, "W", "width", 8.0, 4096.0, 1.0, comp->width, "Control width (px)");
-        addNumFieldInto(r2, "H", "height", 2.0, 4096.0, 1.0, comp->height, "Control height (px)");
+        addNumFieldInto(r2, "W", "width", 4.0, 4096.0, 1.0, comp->width, "Control width (px)");
+        addNumFieldInto(r2, "H", "height", 1.0, 4096.0, 1.0, comp->height, "Control height (px)");
     }
     addNumFieldInto(host, "Z-Idx", "zIndex", -100.0, 100.0, 1.0, static_cast<double>(comp->zIndex), "Render layer Z-order");
-    addTextField("UI Tab", "tabName", comp->tabName);
+    addTextField("Tags", "tags", comp->tags);
     addTextField("Tooltip", "tooltip", comp->tooltip);
+    addToggleField("Visible", "visible", comp->visible);
+    addToggleField("Enabled", "enabled", comp->enabled);
 
-    // Target Node selector for data binding
-    std::vector<ds::Uuid> targetIds{ds::Uuid{}};
-    std::vector<std::string> targetLabels{"(None)"};
-    size_t selectedTargetIdx = 0;
-    for (const auto& [nid, n] : pm->getAllNodes()) {
-        if (!n) continue;
-        if (comp->targetNodeId == nid) selectedTargetIdx = targetIds.size();
-        targetIds.push_back(nid);
-        targetLabels.push_back("[" + n->type + "] " + (n->name.empty() ? n->type : n->name));
-    }
-    auto* targetField = host->emplaceChild<guik::FormField>(ds::tr("Inspector", "TargetNode"), guik::FormFieldLayout::Column, &m_app);
-    auto* targetCombo = targetField->setControl<guik::DropdownList>(&m_app);
-    targetCombo->setOptions(targetLabels);
-    targetCombo->setSelectedIndex(selectedTargetIdx, false);
-    targetCombo->onSelectionChanged.connect([this, id, targetIds, oldTarget = comp->targetNodeId.toString()](size_t idx, std::string_view) {
-        if (m_syncing || idx >= targetIds.size()) return;
-        auto* pmLocal = m_ctrl.getProjectManager();
-        pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-            pmLocal, id, "targetNodeId", oldTarget, targetIds[idx].toString()));
-    });
+    if (comp->type == "UiKnob" || comp->type == "UiSlider") {
+        auto* c = static_cast<UiControlBase*>(comp);
+        static const std::vector<std::string> kStyles = {
+            "rotary", "rotary_vertical_drag", "rotary_horizontal_drag", "rotary_horizontal_vertical_drag",
+            "linear_horizontal", "linear_vertical", "linear_bar", "linear_bar_vertical",
+            "custom_skin_vertical_drag", "custom_skin_horizontal_drag"
+        };
+        static const std::vector<std::string> kValTypes = {
+            "float", "integer", "percent", "multi_state", "musical_time"
+        };
+        static const std::vector<std::string> kSnapModes = {
+            "none", "whole_numbers", "tenths", "hundredths", "thousandths", "stop_points"
+        };
 
-    addTextField(ds::tr("Inspector", "TargetProp"), "targetProperty", comp->targetProperty);
+        addDropdownField("Style", "style", kStyles, c->style);
+        addDropdownField("Value Type", "valueType", kValTypes, c->valueType);
+        addTextField("Parameter Name", "parameterName", c->parameterName);
+        addToggleField("Show Label", "showLabel", c->showLabel);
 
-    if (comp->type == "UiLabel") {
+        auto* rMinMax = makePairRow();
+        addNumFieldInto(rMinMax, "Min", "minValue", -24000.0, 24000.0, 0.1, c->minValue);
+        addNumFieldInto(rMinMax, "Max", "maxValue", -24000.0, 24000.0, 0.1, c->maxValue);
+        auto* rVals = makePairRow();
+        addNumFieldInto(rVals, "Value", "currentValue", -24000.0, 24000.0, 0.05, c->currentValue);
+        addNumFieldInto(rVals, "Default", "defaultValue", -24000.0, 24000.0, 0.05, c->defaultValue);
+
+        addTextField("Text Color", "textColorHex", c->textColorHex);
+        addNumField("Text Size", "textSize", 6.0, 64.0, 1.0, static_cast<double>(c->textSize));
+        addTextField("Track FG Color", "trackForegroundColorHex", c->trackForegroundColorHex);
+        addTextField("Track BG Color", "trackBackgroundColorHex", c->trackBackgroundColorHex);
+
+        addTextField("Filmstrip Path", "filmstripPath", c->filmstripPath);
+        addNumFieldInto(host, "Frames", "frameCount", 1.0, 256.0, 1.0, static_cast<double>(c->frameCount));
+        addToggleField("Horizontal Strip", "filmstripHorizontal", c->filmstripHorizontal);
+
+        addDropdownField("Snap Mode", "snapMode", kSnapModes, c->snapMode);
+        addTextField("Stop Points", "snapStopPoints", c->snapStopPoints);
+        addToggleField("Shift Defeats Snap", "defeatSnapWithShift", c->defeatSnapWithShift);
+        addNumField("Drag Sensitivity", "mouseDragSensitivity", 10.0, 1000.0, 5.0, c->mouseDragSensitivity);
+    } else if (comp->type == "UiButton") {
+        auto* b = static_cast<UiButton*>(comp);
+        addDropdownField("Style", "style", {"text", "image"}, b->style);
+        addNumField("Active State", "stateIndex", 0.0, 64.0, 1.0, static_cast<double>(b->stateIndex));
+        addTextField("Main Image", "mainImage", b->mainImage);
+        addTextField("Hover Image", "hoverImage", b->hoverImage);
+        addTextField("Click Image", "clickImage", b->clickImage);
+        addNumField("Disabled Opacity", "disabledOpacity", 0.0, 1.0, 0.05, b->disabledOpacity);
+
+        auto* stHdr = host->emplaceChild<guik::Container>(&m_app);
+        stHdr->style().direction = guik::FlexDirection::Row;
+        stHdr->style().align_items = guik::AlignItems::Center;
+        stHdr->setGap(guik::SpacingToken::Xs);
+        auto* stLbl = stHdr->emplaceChild<guik::Label>(
+            "States (" + std::to_string(b->states.size()) + ")", &m_app);
+        stLbl->style().flex_grow = 1.0f;
+        auto* addStBtn = stHdr->emplaceChild<guik::Button>("+ State", guik::ButtonVariant::Secondary, &m_app);
+        addStBtn->onClick.connect([this, id]() {
+            auto* pmLocal = m_ctrl.getProjectManager();
+            auto* cur = dynamic_cast<UiButton*>(pmLocal->getUiComponent(id));
+            if (!cur) return;
+            nlohmann::json oldArr = nlohmann::json::array();
+            for (const auto& s : cur->states) oldArr.push_back(s.toJson());
+            auto next = cur->states;
+            UiControlState st;
+            st.name = "State " + std::to_string(next.size() + 1);
+            next.push_back(std::move(st));
+            nlohmann::json newArr = nlohmann::json::array();
+            for (const auto& s : next) newArr.push_back(s.toJson());
+            pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
+                pmLocal, id, "states", oldArr, newArr));
+        });
+        for (size_t si = 0; si < b->states.size(); ++si) {
+            auto* sf = host->emplaceChild<guik::FormField>(
+                "State " + std::to_string(si) + " Label", guik::FormFieldLayout::Column, &m_app);
+            auto* stb = sf->setControl<guik::Textbox>("", &m_app);
+            stb->setText(b->states[si].name, false);
+            stb->onValueCommitted.connect([this, id, si](std::string_view nextVal) {
+                if (m_syncing) return;
+                auto* pmLocal = m_ctrl.getProjectManager();
+                auto* cur = dynamic_cast<UiButton*>(pmLocal->getUiComponent(id));
+                if (!cur || si >= cur->states.size()) return;
+                nlohmann::json oldArr = nlohmann::json::array();
+                for (const auto& s : cur->states) oldArr.push_back(s.toJson());
+                auto next = cur->states;
+                next[si].name = std::string(nextVal);
+                nlohmann::json newArr = nlohmann::json::array();
+                for (const auto& s : next) newArr.push_back(s.toJson());
+                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
+                    pmLocal, id, "states", oldArr, newArr));
+            });
+        }
+    } else if (comp->type == "UiLabel") {
         auto* l = static_cast<UiLabel*>(comp);
         addTextField("Text", "text", l->text);
         addNumField("Font Size", "fontSize", 8.0, 96.0, 1.0, static_cast<double>(l->fontSize));
         addTextField("Color Hex", "colorHex", l->colorHex);
-    } else if (comp->type == "UiKnob") {
-        auto* k = static_cast<UiKnob*>(comp);
-        auto* rMinMax = makePairRow();
-        addNumFieldInto(rMinMax, "Min", "minValue", -10000.0, 20000.0, 0.1, k->minValue);
-        addNumFieldInto(rMinMax, "Max", "maxValue", -10000.0, 20000.0, 0.1, k->maxValue);
-        addTextField("Filmstrip Path", "filmstripPath", k->filmstripPath);
-        addNumFieldInto(host, "Frames", "frameCount", 1.0, 256.0, 1.0, static_cast<double>(k->frameCount));
-        addToggleField("Horizontal Strip", "filmstripHorizontal", k->filmstripHorizontal);
-    } else if (comp->type == "UiSlider") {
-        auto* s = static_cast<UiSlider*>(comp);
-        auto* rMinMax = makePairRow();
-        addNumFieldInto(rMinMax, "Min", "minValue", -10000.0, 20000.0, 0.1, s->minValue);
-        addNumFieldInto(rMinMax, "Max", "maxValue", -10000.0, 20000.0, 0.1, s->maxValue);
-        addTextField("Filmstrip Path", "filmstripPath", s->filmstripPath);
-        addNumFieldInto(host, "Frames", "frameCount", 1.0, 256.0, 1.0, static_cast<double>(s->frameCount));
-        addToggleField("Vertical", "isVertical", s->isVertical);
-        addToggleField("Horizontal Strip", "filmstripHorizontal", s->filmstripHorizontal);
+        addDropdownField("H Align", "hAlign", {"left", "center", "right"}, l->hAlign);
+        addDropdownField("V Align", "vAlign", {"top", "center", "bottom"}, l->vAlign);
+        addDropdownField("Orientation", "orientation", {"horizontal", "vertical_up", "vertical_down"}, l->orientation);
     } else if (comp->type == "UiShape") {
         auto* sh = static_cast<UiShape*>(comp);
-        const std::vector<std::string> shapeTypes{"Rectangle", "Ellipse"};
-        auto* sf = host->emplaceChild<guik::FormField>("Shape Type", guik::FormFieldLayout::Column, &m_app);
-        auto* sc = sf->setControl<guik::DropdownList>(&m_app);
-        sc->setOptions(shapeTypes);
-        sc->setSelectedIndex(sh->shapeType == "Ellipse" ? 1 : 0, false);
-        sc->onSelectionChanged.connect([this, id, shapeTypes, oldType = sh->shapeType](size_t idx, std::string_view) {
-            if (m_syncing || idx >= shapeTypes.size()) return;
-            auto* pmLocal = m_ctrl.getProjectManager();
-            pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                pmLocal, id, "shapeType", oldType, shapeTypes[idx]));
-        });
+        addDropdownField("Shape Type", "shapeType", {"Rectangle", "Ellipse"}, sh->shapeType);
         addTextField("Fill Color", "fillColorHex", sh->fillColorHex);
         addTextField("Stroke Color", "strokeColorHex", sh->strokeColorHex);
         addNumField("Stroke Width", "strokeWidth", 0.0, 32.0, 1.0, static_cast<double>(sh->strokeWidth));
     } else if (comp->type == "UiImage") {
         auto* img = static_cast<UiImage*>(comp);
         addTextField("Image Path", "imagePath", img->imagePath);
-    } else if (comp->type == "UiButton") {
-        auto* b = static_cast<UiButton*>(comp);
-        addTextField("Image On", "imagePathOn", b->imagePathOn);
-        addTextField("Image Off", "imagePathOff", b->imagePathOff);
-        addToggleField("Toggle Mode", "isToggle", b->isToggle);
+        addDropdownField("Aspect Ratio", "aspectRatioMode", {"preserve", "stretch"}, img->aspectRatioMode);
+        addNumField("Opacity", "opacity", 0.0, 1.0, 0.05, img->opacity);
     } else if (comp->type == "UiMultiFrameImage") {
         auto* mi = static_cast<UiMultiFrameImage*>(comp);
         addTextField("Image Path", "imagePath", mi->imagePath);
         addNumField("Frame Count", "numFrames", 1.0, 512.0, 1.0, static_cast<double>(mi->numFrames));
-        const std::vector<std::string> dirs{"vertical", "horizontal"};
-        auto* of = host->emplaceChild<guik::FormField>("Orientation", guik::FormFieldLayout::Column, &m_app);
-        auto* oc = of->setControl<guik::DropdownList>(&m_app);
-        oc->setOptions(dirs);
-        oc->setSelectedIndex(mi->orientation == "horizontal" ? 1 : 0, false);
-        oc->onSelectionChanged.connect([this, id, dirs, oldDir = mi->orientation](size_t idx, std::string_view) {
-            if (m_syncing || idx >= dirs.size()) return;
-            auto* pmLocal = m_ctrl.getProjectManager();
-            pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                pmLocal, id, "orientation", oldDir, dirs[idx]));
-        });
+        addNumField("Frame Rate (FPS)", "frameRate", 1.0, 24.0, 1.0, static_cast<double>(mi->frameRate));
+        addDropdownField("Orientation", "orientation", {"vertical", "horizontal"}, mi->orientation);
+        addDropdownField("Playback Mode", "playbackMode",
+                         {"forward_loop", "forward_once", "reverse_loop", "reverse_once", "ping_pong_loop", "stopped"},
+                         mi->playbackMode);
+        addNumField("Opacity", "opacity", 0.0, 1.0, 0.05, mi->opacity);
     } else if (comp->type == "UiMenu") {
         auto* m = static_cast<UiMenu*>(comp);
-        nlohmann::json oldOpts = m->options;
+        addNumField("Selected (1-based)", "selectedIndex", 0.0, 64.0, 1.0, static_cast<double>(m->selectedIndex));
+        addToggleField("Require Selection", "requireSelection", m->requireSelection);
+        addTextField("Placeholder", "placeholderText", m->placeholderText);
+
+        std::vector<std::string> optNames;
+        optNames.reserve(m->optionItems.size());
+        nlohmann::json oldItems = nlohmann::json::array();
+        for (const auto& opt : m->optionItems) {
+            optNames.push_back(opt.name);
+            oldItems.push_back(opt.toJson());
+        }
         auto* ff = host->emplaceChild<guik::FormField>("Options (comma-sep)", guik::FormFieldLayout::Column, &m_app);
         auto* tb = ff->setControl<guik::Textbox>("", &m_app);
-        tb->setText(ds::join(m->options, ", "), false);
-        tb->onValueCommitted.connect([this, id, oldOpts](std::string_view next) {
+        tb->setText(ds::join(optNames, ", "), false);
+        tb->onValueCommitted.connect([this, id, oldItems](std::string_view next) {
             if (m_syncing) return;
-            nlohmann::json newOpts = nlohmann::json::array();
-            for (const auto& part : ds::split(next, ',', true)) {
-                const std::string t = ds::trim(part);
-                if (!t.empty()) newOpts.push_back(t);
-            }
             auto* pmLocal = m_ctrl.getProjectManager();
+            auto* cur = dynamic_cast<UiMenu*>(pmLocal->getUiComponent(id));
+            if (!cur) return;
+            std::vector<UiMenuOption> updated;
+            const auto parts = ds::split(next, ',', true);
+            for (size_t i = 0; i < parts.size(); ++i) {
+                const std::string t = ds::trim(parts[i]);
+                if (t.empty()) continue;
+                UiMenuOption opt;
+                opt.name = t;
+                if (i < cur->optionItems.size()) {
+                    opt.bindings = cur->optionItems[i].bindings;
+                }
+                updated.push_back(std::move(opt));
+            }
+            nlohmann::json newArr = nlohmann::json::array();
+            for (const auto& o : updated) newArr.push_back(o.toJson());
             pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                pmLocal, id, "options", oldOpts, std::move(newOpts)));
+                pmLocal, id, "optionItems", oldItems, std::move(newArr)));
         });
         addNumField("Font Size", "fontSize", 8.0, 48.0, 1.0, static_cast<double>(m->fontSize));
-        addTextField("Text Color Hex", "textColorHex", m->textColorHex);
-        addTextField("Bg Color Hex", "bgColorHex", m->bgColorHex);
+        addTextField("Text Color", "textColorHex", m->textColorHex);
+        addTextField("Bg Color", "bgColorHex", m->bgColorHex);
+        addTextField("Highlight Text", "highlightedTextColorHex", m->highlightedTextColorHex);
+        addTextField("Highlight Bg", "highlightedBgColorHex", m->highlightedBgColorHex);
+        addDropdownField("H Align", "hAlign", {"left", "center", "right"}, m->hAlign);
+        addDropdownField("V Align", "vAlign", {"top", "center", "bottom"}, m->vAlign);
     } else if (comp->type == "UiXYPad") {
         auto* xy = static_cast<UiXYPad*>(comp);
-        addTextField("Fill Color Hex", "fillColorHex", xy->fillColorHex);
-        addTextField("Indicator Color Hex", "indicatorColorHex", xy->indicatorColorHex);
-    } else if (comp->type == "UiKeyboard") {
-        auto* kb = static_cast<UiKeyboard*>(comp);
-        addNumField("Low Note", "loNote", 0.0, 127.0, 1.0, static_cast<double>(kb->loNote));
-        addNumField("High Note", "hiNote", 0.0, 127.0, 1.0, static_cast<double>(kb->hiNote));
-        addTextField("Color Hex", "colorHex", kb->colorHex);
+        addTextField("Parameter Name", "parameterName", xy->parameterName);
+        auto* rXY = makePairRow();
+        addNumFieldInto(rXY, "X Val", "currentX", 0.0, 1.0, 0.02, xy->currentX);
+        addNumFieldInto(rXY, "Y Val", "currentY", 0.0, 1.0, 0.02, xy->currentY);
+        addTextField("Bg Color", "fillColorHex", xy->fillColorHex);
+        addTextField("Outline Color", "outlineColorHex", xy->outlineColorHex);
+        addTextField("Marker Fill", "indicatorColorHex", xy->indicatorColorHex);
+        addTextField("Marker Outline", "markerOutlineColorHex", xy->markerOutlineColorHex);
+        addNumField("Marker Diameter", "markerDiameter", 4.0, 40.0, 1.0, xy->markerDiameter);
     } else if (comp->type == "UiLine") {
         auto* ln = static_cast<UiLine*>(comp);
-        addTextField("Color Hex", "color", ln->color);
-        addNumField("Thickness", "thickness", 1.0, 32.0, 1.0, static_cast<double>(ln->thickness));
+        auto* r1 = makePairRow();
+        addNumFieldInto(r1, "X1", "x1", -512.0, 4096.0, 1.0, ln->x1);
+        addNumFieldInto(r1, "Y1", "y1", -512.0, 4096.0, 1.0, ln->y1);
+        auto* r2 = makePairRow();
+        addNumFieldInto(r2, "X2", "x2", -512.0, 4096.0, 1.0, ln->x2);
+        addNumFieldInto(r2, "Y2", "y2", -512.0, 4096.0, 1.0, ln->y2);
+        addTextField("Line Color", "color", ln->color);
+        addNumField("Thickness", "thickness", 0.5, 32.0, 0.5, ln->thickness);
     } else if (comp->type == "UiOscilloscope") {
         auto* osc = static_cast<UiOscilloscope*>(comp);
-        addTextField("Line Color Hex", "lineColorHex", osc->lineColorHex);
-        addTextField("Bg Color Hex", "bgColorHex", osc->bgColorHex);
-    } else if (comp->type == "UiTab") {
-        auto* tab = static_cast<UiTab*>(comp);
-        nlohmann::json oldPages = tab->pages;
-        auto* ff = host->emplaceChild<guik::FormField>("Pages (comma-sep)", guik::FormFieldLayout::Column, &m_app);
-        auto* tb = ff->setControl<guik::Textbox>("", &m_app);
-        tb->setText(ds::join(tab->pages, ", "), false);
-        tb->onValueCommitted.connect([this, id, oldPages](std::string_view next) {
-            if (m_syncing) return;
-            nlohmann::json newPages = nlohmann::json::array();
-            for (const auto& part : ds::split(next, ',', true)) {
-                const std::string t = ds::trim(part);
-                if (!t.empty()) newPages.push_back(t);
-            }
-            auto* pmLocal = m_ctrl.getProjectManager();
-            pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                pmLocal, id, "pages", oldPages, std::move(newPages)));
-        });
+        addTextField("Wave Color", "lineColorHex", osc->lineColorHex);
+        addTextField("Bg Color", "bgColorHex", osc->bgColorHex);
+        addNumField("Line Thickness", "lineThickness", 0.5, 16.0, 0.5, osc->lineThickness);
+        addToggleField("Show Center Line", "showCenterLine", osc->showCenterLine);
     }
 
     // Decent Sampler Multi-<binding> Editor
@@ -339,195 +417,238 @@ void PropertiesInspectorView::buildUiComponentInspector(UiComponent* comp) {
             return arr;
         };
 
-        auto* bindSec = m_content->emplaceChild<guik::CollapsibleSection>(
-            "DS Bindings (" + std::to_string(comp->bindings.size()) + ")",
-            "Decent Sampler <binding> targets",
-            true,
-            &m_app);
-        auto* bindHost = bindSec->content();
-        bindHost->style().direction = guik::FlexDirection::Column;
-        bindHost->setGap(guik::SpacingToken::Xs);
+        auto renderBindingSection = [&](const std::string& title,
+                                        const std::string& subtitle,
+                                        const std::string& propKey,
+                                        const std::vector<UiBinding>& list) {
+            auto* bindSec = m_content->emplaceChild<guik::CollapsibleSection>(
+                title + " (" + std::to_string(list.size()) + ")", subtitle, true, &m_app);
+            auto* bindHost = bindSec->content();
+            bindHost->style().direction = guik::FlexDirection::Column;
+            bindHost->setGap(guik::SpacingToken::Xs);
 
-        auto* addBindBtn = bindHost->emplaceChild<guik::Button>("Add Binding", guik::ButtonVariant::Secondary, &m_app);
-        addBindBtn->setLeadingIcon("plus");
-        addBindBtn->onClick.connect([this, id, serializeBindings]() {
-            auto* pmLocal = m_ctrl.getProjectManager();
-            auto* cur = pmLocal->getUiComponent(id);
-            if (!cur) return;
-            const nlohmann::json oldArr = serializeBindings(cur->bindings);
-            auto next = cur->bindings;
-            UiBinding nb;
-            nb.type = "amp";
-            nb.level = "instrument";
-            nb.parameter = cur->targetProperty.empty() ? "ENV_ATTACK" : cur->targetProperty;
-            next.push_back(std::move(nb));
-            pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-        });
-
-        static const std::vector<std::string> kBindTypes = {"amp", "effect", "control", "mod", "general"};
-        static const std::vector<std::string> kBindLevels = {"instrument", "group", "tag", "ui"};
-
-        for (size_t bi = 0; bi < comp->bindings.size(); ++bi) {
-            const UiBinding& b = comp->bindings[bi];
-            auto* card = bindHost->emplaceChild<guik::Card>("", &m_app);
-            card->style().direction = guik::FlexDirection::Column;
-            card->setPadding(guik::SpacingToken::Xs);
-            card->setGap(guik::SpacingToken::Xs);
-
-            auto* rowHdr = card->emplaceChild<guik::Container>(&m_app);
-            rowHdr->style().direction = guik::FlexDirection::Row;
-            rowHdr->style().align_items = guik::AlignItems::Center;
-            rowHdr->setGap(guik::SpacingToken::Xs);
-
-            rowHdr->emplaceChild<guik::Badge>("#" + std::to_string(bi + 1), guik::BadgeVariant::Info, &m_app);
-            auto* pLabel = rowHdr->emplaceChild<guik::Label>(
-                b.parameter.empty() ? "(unset parameter)" : b.parameter, &m_app);
-            pLabel->style().flex_grow = 1.0f;
-            pLabel->setRole(guik::TextRole::Caption);
-
-            auto* remBtn = rowHdr->emplaceChild<guik::Button>("", guik::ButtonVariant::Ghost, &m_app);
-            remBtn->setIconOnly("trash", "Remove Binding");
-            remBtn->onClick.connect([this, id, bi, serializeBindings]() {
+            auto* addBindBtn = bindHost->emplaceChild<guik::Button>("Add Binding", guik::ButtonVariant::Secondary, &m_app);
+            addBindBtn->setLeadingIcon("plus");
+            addBindBtn->onClick.connect([this, id, propKey, serializeBindings]() {
                 auto* pmLocal = m_ctrl.getProjectManager();
                 auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next.erase(next.begin() + static_cast<ptrdiff_t>(bi));
+                if (!cur) return;
+                std::vector<UiBinding> next;
+                if (propKey == "xBindings" && cur->type == "UiXYPad") {
+                    next = static_cast<UiXYPad*>(cur)->xBindings;
+                } else if (propKey == "yBindings" && cur->type == "UiXYPad") {
+                    next = static_cast<UiXYPad*>(cur)->yBindings;
+                } else {
+                    next = cur->bindings;
+                }
+                const nlohmann::json oldArr = serializeBindings(next);
+                UiBinding nb;
+                nb.type = "amp";
+                nb.level = "instrument";
+                nb.parameter = "ENV_ATTACK";
+                next.push_back(std::move(nb));
                 pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
+                    pmLocal, id, propKey, oldArr, serializeBindings(next)));
             });
 
-            auto* paramTb = card->emplaceChild<guik::Textbox>("Parameter (e.g. FX_FILTER_FREQUENCY)", &m_app);
-            paramTb->setText(b.parameter, false);
-            paramTb->onValueCommitted.connect([this, id, bi, serializeBindings](std::string_view nextVal) {
-                if (m_syncing) return;
+            static const std::vector<std::string> kBindTypes = {"amp", "effect", "control", "modulator", "general"};
+            static const std::vector<std::string> kBindLevels = {"instrument", "group", "tag", "ui"};
+            static const std::vector<std::string> kTranslations = {"linear", "none", "table", "fixed_value"};
+
+            auto mutateBinding = [this, id, propKey, serializeBindings](size_t bi, auto fn) {
                 auto* pmLocal = m_ctrl.getProjectManager();
                 auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].parameter = std::string(nextVal);
+                if (!cur) return;
+                std::vector<UiBinding> next;
+                if (propKey == "xBindings" && cur->type == "UiXYPad") {
+                    next = static_cast<UiXYPad*>(cur)->xBindings;
+                } else if (propKey == "yBindings" && cur->type == "UiXYPad") {
+                    next = static_cast<UiXYPad*>(cur)->yBindings;
+                } else {
+                    next = cur->bindings;
+                }
+                if (bi >= next.size()) return;
+                const nlohmann::json oldArr = serializeBindings(next);
+                fn(next, bi);
                 pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                    pmLocal, id, propKey, oldArr, serializeBindings(next)));
+            };
 
-            auto* tlRow = card->emplaceChild<guik::Container>(&m_app);
-            tlRow->style().direction = guik::FlexDirection::Row;
-            tlRow->setGap(guik::SpacingToken::Xs);
+            for (size_t bi = 0; bi < list.size(); ++bi) {
+                const UiBinding& b = list[bi];
+                auto* card = bindHost->emplaceChild<guik::Card>("", &m_app);
+                card->style().direction = guik::FlexDirection::Column;
+                card->setPadding(guik::SpacingToken::Xs);
+                card->setGap(guik::SpacingToken::Xs);
 
-            auto* typeCb = tlRow->emplaceChild<guik::DropdownList>(&m_app);
-            typeCb->style().flex_grow = 1.0f;
-            typeCb->setOptions(kBindTypes);
-            const auto tIt = std::find(kBindTypes.begin(), kBindTypes.end(), b.type);
-            typeCb->setSelectedIndex(tIt != kBindTypes.end() ? static_cast<size_t>(std::distance(kBindTypes.begin(), tIt)) : 0, false);
-            typeCb->onSelectionChanged.connect([this, id, bi, serializeBindings](size_t sel, std::string_view) {
-                if (m_syncing || sel >= kBindTypes.size()) return;
-                auto* pmLocal = m_ctrl.getProjectManager();
-                auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].type = kBindTypes[sel];
-                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                auto* rowHdr = card->emplaceChild<guik::Container>(&m_app);
+                rowHdr->style().direction = guik::FlexDirection::Row;
+                rowHdr->style().align_items = guik::AlignItems::Center;
+                rowHdr->setGap(guik::SpacingToken::Xs);
 
-            auto* lvlCb = tlRow->emplaceChild<guik::DropdownList>(&m_app);
-            lvlCb->style().flex_grow = 1.0f;
-            lvlCb->setOptions(kBindLevels);
-            const auto lIt = std::find(kBindLevels.begin(), kBindLevels.end(), b.level);
-            lvlCb->setSelectedIndex(lIt != kBindLevels.end() ? static_cast<size_t>(std::distance(kBindLevels.begin(), lIt)) : 0, false);
-            lvlCb->onSelectionChanged.connect([this, id, bi, serializeBindings](size_t sel, std::string_view) {
-                if (m_syncing || sel >= kBindLevels.size()) return;
-                auto* pmLocal = m_ctrl.getProjectManager();
-                auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].level = kBindLevels[sel];
-                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                rowHdr->emplaceChild<guik::Badge>("#" + std::to_string(bi + 1), guik::BadgeVariant::Info, &m_app);
+                auto* pLabel = rowHdr->emplaceChild<guik::Label>(
+                    b.parameter.empty() ? "(unset parameter)" : b.parameter, &m_app);
+                pLabel->style().flex_grow = 1.0f;
+                pLabel->setRole(guik::TextRole::Caption);
 
-            auto* posRow = card->emplaceChild<guik::Container>(&m_app);
-            posRow->style().direction = guik::FlexDirection::Row;
-            posRow->setGap(guik::SpacingToken::Xs);
+                auto* remBtn = rowHdr->emplaceChild<guik::Button>("", guik::ButtonVariant::Ghost, &m_app);
+                remBtn->setIconOnly("trash", "Remove Binding");
+                remBtn->onClick.connect([mutateBinding, bi]() {
+                    mutateBinding(bi, [](std::vector<UiBinding>& arr, size_t idx) {
+                        arr.erase(arr.begin() + static_cast<ptrdiff_t>(idx));
+                    });
+                });
 
-            auto* posNum = posRow->emplaceChild<guik::InputStepper>(&m_app);
-            posNum->setLabel("Pos");
-            posNum->style().flex_grow = 1.0f;
-            posNum->setRange(0.0, 64.0, 1.0);
-            posNum->setValue(static_cast<double>(b.position), false);
-            posNum->onValueCommitted.connect([this, id, bi, serializeBindings](double v) {
-                if (m_syncing) return;
-                auto* pmLocal = m_ctrl.getProjectManager();
-                auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].position = static_cast<int>(std::round(v));
-                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                auto* paramTb = card->emplaceChild<guik::Textbox>("Parameter (e.g. FX_FILTER_FREQUENCY)", &m_app);
+                paramTb->setText(b.parameter, false);
+                paramTb->onValueCommitted.connect([this, mutateBinding, bi](std::string_view nextVal) {
+                    if (m_syncing) return;
+                    const std::string s(nextVal);
+                    mutateBinding(bi, [s](std::vector<UiBinding>& arr, size_t idx) { arr[idx].parameter = s; });
+                });
 
-            auto* grpNum = posRow->emplaceChild<guik::InputStepper>(&m_app);
-            grpNum->setLabel("Grp");
-            grpNum->style().flex_grow = 1.0f;
-            grpNum->setRange(-1.0, 127.0, 1.0);
-            grpNum->setValue(static_cast<double>(b.groupIndex), false);
-            grpNum->onValueCommitted.connect([this, id, bi, serializeBindings](double v) {
-                if (m_syncing) return;
-                auto* pmLocal = m_ctrl.getProjectManager();
-                auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].groupIndex = static_cast<int>(std::round(v));
-                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                auto* tlRow = card->emplaceChild<guik::Container>(&m_app);
+                tlRow->style().direction = guik::FlexDirection::Row;
+                tlRow->setGap(guik::SpacingToken::Xs);
 
-            auto* rangeRow = card->emplaceChild<guik::Container>(&m_app);
-            rangeRow->style().direction = guik::FlexDirection::Row;
-            rangeRow->setGap(guik::SpacingToken::Xs);
+                auto* typeCb = tlRow->emplaceChild<guik::DropdownList>(&m_app);
+                typeCb->style().flex_grow = 1.0f;
+                typeCb->setOptions(kBindTypes);
+                const auto tIt = std::find(kBindTypes.begin(), kBindTypes.end(), b.type);
+                typeCb->setSelectedIndex(
+                    tIt != kBindTypes.end() ? static_cast<size_t>(std::distance(kBindTypes.begin(), tIt)) : 0, false);
+                typeCb->onSelectionChanged.connect([this, mutateBinding, bi](size_t sel, std::string_view) {
+                    if (m_syncing || sel >= kBindTypes.size()) return;
+                    mutateBinding(bi, [sel](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].type = kBindTypes[sel];
+                    });
+                });
 
-            auto* minNum = rangeRow->emplaceChild<guik::InputStepper>(&m_app);
-            minNum->setLabel("Min");
-            minNum->setDecimals(2);
-            minNum->style().flex_grow = 1.0f;
-            minNum->setRange(-24000.0, 24000.0, 0.1);
-            minNum->setValue(b.translationOutputMin, false);
-            minNum->onValueCommitted.connect([this, id, bi, serializeBindings](double v) {
-                if (m_syncing) return;
-                auto* pmLocal = m_ctrl.getProjectManager();
-                auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].translationOutputMin = v;
-                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                auto* lvlCb = tlRow->emplaceChild<guik::DropdownList>(&m_app);
+                lvlCb->style().flex_grow = 1.0f;
+                lvlCb->setOptions(kBindLevels);
+                const auto lIt = std::find(kBindLevels.begin(), kBindLevels.end(), b.level);
+                lvlCb->setSelectedIndex(
+                    lIt != kBindLevels.end() ? static_cast<size_t>(std::distance(kBindLevels.begin(), lIt)) : 0, false);
+                lvlCb->onSelectionChanged.connect([this, mutateBinding, bi](size_t sel, std::string_view) {
+                    if (m_syncing || sel >= kBindLevels.size()) return;
+                    mutateBinding(bi, [sel](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].level = kBindLevels[sel];
+                    });
+                });
 
-            auto* maxNum = rangeRow->emplaceChild<guik::InputStepper>(&m_app);
-            maxNum->setLabel("Max");
-            maxNum->setDecimals(2);
-            maxNum->style().flex_grow = 1.0f;
-            maxNum->setRange(-24000.0, 24000.0, 0.1);
-            maxNum->setValue(b.translationOutputMax, false);
-            maxNum->onValueCommitted.connect([this, id, bi, serializeBindings](double v) {
-                if (m_syncing) return;
-                auto* pmLocal = m_ctrl.getProjectManager();
-                auto* cur = pmLocal->getUiComponent(id);
-                if (!cur || bi >= cur->bindings.size()) return;
-                const nlohmann::json oldArr = serializeBindings(cur->bindings);
-                auto next = cur->bindings;
-                next[bi].translationOutputMax = v;
-                pmLocal->getUndoStack()->push(std::make_unique<ModifyUiPropertyCommand>(
-                    pmLocal, id, "bindings", oldArr, serializeBindings(next)));
-            });
+                auto* posRow = card->emplaceChild<guik::Container>(&m_app);
+                posRow->style().direction = guik::FlexDirection::Row;
+                posRow->setGap(guik::SpacingToken::Xs);
+
+                auto* posNum = posRow->emplaceChild<guik::InputStepper>(&m_app);
+                posNum->setLabel("Pos");
+                posNum->style().flex_grow = 1.0f;
+                posNum->setRange(0.0, 64.0, 1.0);
+                posNum->setValue(static_cast<double>(b.position), false);
+                posNum->onValueCommitted.connect([this, mutateBinding, bi](double v) {
+                    if (m_syncing) return;
+                    mutateBinding(bi, [v](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].position = static_cast<int>(std::round(v));
+                    });
+                });
+
+                auto* grpNum = posRow->emplaceChild<guik::InputStepper>(&m_app);
+                grpNum->setLabel("Grp");
+                grpNum->style().flex_grow = 1.0f;
+                grpNum->setRange(-1.0, 127.0, 1.0);
+                grpNum->setValue(static_cast<double>(b.groupIndex), false);
+                grpNum->onValueCommitted.connect([this, mutateBinding, bi](double v) {
+                    if (m_syncing) return;
+                    mutateBinding(bi, [v](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].groupIndex = static_cast<int>(std::round(v));
+                    });
+                });
+
+                auto* trCb = card->emplaceChild<guik::DropdownList>(&m_app);
+                trCb->setOptions(kTranslations);
+                const auto trIt = std::find(kTranslations.begin(), kTranslations.end(), b.translation);
+                trCb->setSelectedIndex(
+                    trIt != kTranslations.end() ? static_cast<size_t>(std::distance(kTranslations.begin(), trIt)) : 0, false);
+                trCb->onSelectionChanged.connect([this, mutateBinding, bi](size_t sel, std::string_view) {
+                    if (m_syncing || sel >= kTranslations.size()) return;
+                    mutateBinding(bi, [sel](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].translation = kTranslations[sel];
+                    });
+                });
+
+                auto* tagTb = card->emplaceChild<guik::Textbox>("Tags / Identifier", &m_app);
+                const std::string curTags = !b.identifier.empty() ? b.identifier
+                    : (!b.controlTags.empty() ? b.controlTags
+                    : (!b.groupTags.empty() ? b.groupTags : b.tags));
+                tagTb->setText(curTags, false);
+                tagTb->onValueCommitted.connect([this, mutateBinding, bi](std::string_view nextVal) {
+                    if (m_syncing) return;
+                    const std::string s(nextVal);
+                    mutateBinding(bi, [s](std::vector<UiBinding>& arr, size_t idx) {
+                        if (arr[idx].level == "tag") arr[idx].identifier = s;
+                        else if (arr[idx].type == "control") arr[idx].controlTags = s;
+                        else arr[idx].tags = s;
+                    });
+                });
+
+                auto* rangeRow = card->emplaceChild<guik::Container>(&m_app);
+                rangeRow->style().direction = guik::FlexDirection::Row;
+                rangeRow->setGap(guik::SpacingToken::Xs);
+
+                auto* minNum = rangeRow->emplaceChild<guik::InputStepper>(&m_app);
+                minNum->setLabel("Min");
+                minNum->setDecimals(2);
+                minNum->style().flex_grow = 1.0f;
+                minNum->setRange(-24000.0, 24000.0, 0.1);
+                minNum->setValue(b.translationOutputMin, false);
+                minNum->onValueCommitted.connect([this, mutateBinding, bi](double v) {
+                    if (m_syncing) return;
+                    mutateBinding(bi, [v](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].translationOutputMin = v;
+                    });
+                });
+
+                auto* maxNum = rangeRow->emplaceChild<guik::InputStepper>(&m_app);
+                maxNum->setLabel("Max");
+                maxNum->setDecimals(2);
+                maxNum->style().flex_grow = 1.0f;
+                maxNum->setRange(-24000.0, 24000.0, 0.1);
+                maxNum->setValue(b.translationOutputMax, false);
+                maxNum->onValueCommitted.connect([this, mutateBinding, bi](double v) {
+                    if (m_syncing) return;
+                    mutateBinding(bi, [v](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].translationOutputMax = v;
+                    });
+                });
+
+                auto* revTog = card->emplaceChild<guik::Toggle>("Reverse", &m_app);
+                revTog->setChecked(b.translationReverse, false);
+                revTog->onValueChanged.connect([this, mutateBinding, bi](bool ck) {
+                    if (m_syncing) return;
+                    mutateBinding(bi, [ck](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].translationReverse = ck;
+                    });
+                });
+
+                auto* loadTog = card->emplaceChild<guik::Toggle>("Trigger On Load", &m_app);
+                loadTog->setChecked(b.triggerOnLoad, false);
+                loadTog->onValueChanged.connect([this, mutateBinding, bi](bool ck) {
+                    if (m_syncing) return;
+                    mutateBinding(bi, [ck](std::vector<UiBinding>& arr, size_t idx) {
+                        arr[idx].triggerOnLoad = ck;
+                    });
+                });
+            }
+        };
+
+        if (comp->type == "UiXYPad") {
+            const auto* xy = static_cast<const UiXYPad*>(comp);
+            renderBindingSection("XY Pad X Bindings", "Horizontal X axis targets", "xBindings", xy->xBindings);
+            renderBindingSection("XY Pad Y Bindings", "Vertical Y axis targets", "yBindings", xy->yBindings);
+        } else {
+            renderBindingSection("DS Bindings", "Decent Sampler <binding> targets", "bindings", comp->bindings);
         }
     }
 }
@@ -1072,15 +1193,135 @@ void PropertiesInspectorView::buildCanvasInspector() {
 
     auto* modeField = host->emplaceChild<guik::FormField>(ds::tr("Inspector", "BgMode"), guik::FormFieldLayout::Column, &m_app);
     auto* modeCombo = modeField->setControl<guik::DropdownList>(&m_app);
-    modeCombo->setOptions({"Stretch", "Center", "Absolute"});
+    modeCombo->setOptions({"Stretch", "Center", "Absolute", "TopLeft"});
     modeCombo->setSelectedIndex(static_cast<size_t>(uiState->getBgMode()), false);
     modeCombo->onSelectionChanged.connect([this](size_t idx, std::string_view) {
-        if (m_syncing || idx > 2) return;
+        if (m_syncing || idx > 3) return;
         auto* pmLocal = m_ctrl.getProjectManager();
         auto* us = pmLocal->getUiState();
         pmLocal->getUndoStack()->push(std::make_unique<ModifyCanvasBgCommand>(
             pmLocal, us->getBgImage(), us->getBgImage(), us->getBgMode(), static_cast<BgMode>(idx)));
     });
+
+    auto* covField = host->emplaceChild<guik::FormField>("Cover Art", guik::FormFieldLayout::Column, &m_app);
+    auto* covBox = covField->setControl<guik::Textbox>("Images/cover.png", &m_app);
+    covBox->setText(uiState->getCoverArt(), false);
+    covBox->onValueCommitted.connect([this](std::string_view next) {
+        if (m_syncing) return;
+        auto* pmLocal = m_ctrl.getProjectManager();
+        if (pmLocal && pmLocal->getUiState()) {
+            pmLocal->getUiState()->setCoverArt(ds::trim(next));
+            pmLocal->setDirty(true);
+            if (m_onProjectMetaChanged) m_onProjectMetaChanged();
+        }
+    });
+
+    auto* layField = host->emplaceChild<guik::FormField>("Layout Mode", guik::FormFieldLayout::Column, &m_app);
+    auto* layCombo = layField->setControl<guik::DropdownList>(&m_app);
+    const std::vector<std::string> layModes = {"relative", "absolute"};
+    layCombo->setOptions(layModes);
+    layCombo->setSelectedIndex(uiState->getLayoutMode() == "absolute" ? 1 : 0, false);
+    layCombo->onSelectionChanged.connect([this, layModes](size_t idx, std::string_view) {
+        if (m_syncing || idx >= layModes.size()) return;
+        auto* pmLocal = m_ctrl.getProjectManager();
+        if (pmLocal && pmLocal->getUiState()) {
+            pmLocal->getUiState()->setLayoutMode(layModes[idx]);
+            pmLocal->setDirty(true);
+        }
+    });
+
+    // Player <keyboard><color> zones editor
+    {
+        auto* audioState = m_ctrl.getProjectManager()->getAudioState();
+        const auto kcols = audioState ? audioState->getKeyboardColors() : std::vector<KeyboardColor>{};
+        auto* kbSec = m_content->emplaceChild<guik::CollapsibleSection>(
+            "Keyboard Colors (" + std::to_string(kcols.size()) + ")",
+            "Decent Sampler <keyboard><color> note ranges", false, &m_app);
+        auto* kbHost = kbSec->content();
+        kbHost->style().direction = guik::FlexDirection::Column;
+        kbHost->setGap(guik::SpacingToken::Xs);
+
+        auto* addKcBtn = kbHost->emplaceChild<guik::Button>("+ Key Color Range", guik::ButtonVariant::Secondary, &m_app);
+        addKcBtn->onClick.connect([this]() {
+            auto* pmLocal = m_ctrl.getProjectManager();
+            if (!pmLocal || !pmLocal->getAudioState()) return;
+            auto list = pmLocal->getAudioState()->getKeyboardColors();
+            list.push_back(KeyboardColor{48, 72, "FF2C5E8A"});
+            pmLocal->getAudioState()->setKeyboardColors(list);
+            pmLocal->setDirty(true);
+            refresh();
+        });
+
+        for (size_t ki = 0; ki < kcols.size(); ++ki) {
+            const KeyboardColor& kc = kcols[ki];
+            auto* card = kbHost->emplaceChild<guik::Card>("", &m_app);
+            card->style().direction = guik::FlexDirection::Column;
+            card->setPadding(guik::SpacingToken::Xs);
+            card->setGap(guik::SpacingToken::Xs);
+
+            auto* row = card->emplaceChild<guik::Container>(&m_app);
+            row->style().direction = guik::FlexDirection::Row;
+            row->setGap(guik::SpacingToken::Xs);
+
+            auto* loStep = row->emplaceChild<guik::InputStepper>(&m_app);
+            loStep->setLabel("Lo");
+            loStep->setRange(0.0, 127.0, 1.0);
+            loStep->setValue(static_cast<double>(kc.loNote), false);
+            loStep->style().flex_grow = 1.0f;
+            loStep->onValueCommitted.connect([this, ki](double v) {
+                if (m_syncing) return;
+                auto* pmLocal = m_ctrl.getProjectManager();
+                auto list = pmLocal->getAudioState()->getKeyboardColors();
+                if (ki < list.size()) {
+                    list[ki].loNote = static_cast<int>(std::round(v));
+                    pmLocal->getAudioState()->setKeyboardColors(list);
+                    pmLocal->setDirty(true);
+                }
+            });
+
+            auto* hiStep = row->emplaceChild<guik::InputStepper>(&m_app);
+            hiStep->setLabel("Hi");
+            hiStep->setRange(0.0, 127.0, 1.0);
+            hiStep->setValue(static_cast<double>(kc.hiNote), false);
+            hiStep->style().flex_grow = 1.0f;
+            hiStep->onValueCommitted.connect([this, ki](double v) {
+                if (m_syncing) return;
+                auto* pmLocal = m_ctrl.getProjectManager();
+                auto list = pmLocal->getAudioState()->getKeyboardColors();
+                if (ki < list.size()) {
+                    list[ki].hiNote = static_cast<int>(std::round(v));
+                    pmLocal->getAudioState()->setKeyboardColors(list);
+                    pmLocal->setDirty(true);
+                }
+            });
+
+            auto* delKc = row->emplaceChild<guik::Button>("", guik::ButtonVariant::Ghost, &m_app);
+            delKc->setIconOnly("trash", "Remove Range");
+            delKc->onClick.connect([this, ki]() {
+                auto* pmLocal = m_ctrl.getProjectManager();
+                auto list = pmLocal->getAudioState()->getKeyboardColors();
+                if (ki < list.size()) {
+                    list.erase(list.begin() + static_cast<ptrdiff_t>(ki));
+                    pmLocal->getAudioState()->setKeyboardColors(list);
+                    pmLocal->setDirty(true);
+                    refresh();
+                }
+            });
+
+            auto* colBox = card->emplaceChild<guik::Textbox>("Color AARRGGBB", &m_app);
+            colBox->setText(kc.color, false);
+            colBox->onValueCommitted.connect([this, ki](std::string_view next) {
+                if (m_syncing) return;
+                auto* pmLocal = m_ctrl.getProjectManager();
+                auto list = pmLocal->getAudioState()->getKeyboardColors();
+                if (ki < list.size()) {
+                    list[ki].color = ds::trim(next);
+                    pmLocal->getAudioState()->setKeyboardColors(list);
+                    pmLocal->setDirty(true);
+                }
+            });
+        }
+    }
 }
 
 // ============================================================================
@@ -1198,7 +1439,6 @@ AssetsPanelView::AssetsPanelView(guik::ApplicationContext& app,
             {"UiLabel",           "tag",          "Label"},
             {"UiMenu",            "map",          "Menu"},
             {"UiXYPad",           "xy_pad",       "XY Pad"},
-            {"UiKeyboard",        "keyboard",     "Keyboard"},
             {"UiImage",           "image",        "Image"},
             {"UiMultiFrameImage", "layers",       "Multi-Img"},
             {"UiShape",           "grid",         "Shape"},
@@ -1287,8 +1527,15 @@ void AssetsPanelView::refresh() {
         if (comp->type == "UiKnob") addIf(static_cast<const UiKnob*>(comp.get())->filmstripPath);
         else if (comp->type == "UiSlider") addIf(static_cast<const UiSlider*>(comp.get())->filmstripPath);
         else if (comp->type == "UiButton") {
-            addIf(static_cast<const UiButton*>(comp.get())->imagePathOn);
-            addIf(static_cast<const UiButton*>(comp.get())->imagePathOff);
+            const auto* b = static_cast<const UiButton*>(comp.get());
+            addIf(b->mainImage);
+            addIf(b->hoverImage);
+            addIf(b->clickImage);
+            for (const auto& st : b->states) {
+                addIf(st.mainImage);
+                addIf(st.hoverImage);
+                addIf(st.clickImage);
+            }
         } else if (comp->type == "UiImage") addIf(static_cast<const UiImage*>(comp.get())->imagePath);
         else if (comp->type == "UiMultiFrameImage") addIf(static_cast<const UiMultiFrameImage*>(comp.get())->imagePath);
     }

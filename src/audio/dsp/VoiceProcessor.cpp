@@ -218,12 +218,35 @@ void VoiceProcessor::process(const ModInputs& mods, float& outL, float& outR, Gl
         }
     }
     
+    bool hasPitchRouting = false;
+    for (int i = 0; i < m_numRoutings; ++i) {
+        if (m_routings[i].dest == ModDest::Pitch && m_routings[i].source == ModSource::PitchBend) {
+            hasPitchRouting = true;
+            break;
+        }
+    }
+    if (!hasPitchRouting && std::abs(mods.pitchBend) > 1e-4f) {
+        // Default +/- 2 semitones for the Decent Sampler pitch wheel when no custom routing overrides it.
+        pitchMod += (mods.pitchBend * (2.0f / 12.0f));
+    }
+
+    float sharedPanOffset = 0.0f;
+    float sharedPitchSemis = 0.0f;
+    float sharedCutoff = -1.0f;
+    float sharedRes = -1.0f;
+    if (state && m_paramBlockIndex >= 0 && m_paramBlockIndex < GlobalAudioState::MAX_NODES) {
+        sharedPanOffset = state->nodeParams[m_paramBlockIndex].pan.load(std::memory_order_relaxed);
+        sharedPitchSemis = state->nodeParams[m_paramBlockIndex].pitchOffset.load(std::memory_order_relaxed);
+        sharedCutoff = state->nodeParams[m_paramBlockIndex].cutoff.load(std::memory_order_relaxed);
+        sharedRes = state->nodeParams[m_paramBlockIndex].resonance.load(std::memory_order_relaxed);
+    }
+
     float sampleL, sampleR;
     
     if (m_isOscillator) {
         // ── OSCILLATOR SYNTHESIS MODE ──
         // Apply pitch modulation in semitones
-        m_oscillator.setPitchMod(pitchMod * 12.0f + m_currentPitchOffset);
+        m_oscillator.setPitchMod(pitchMod * 12.0f + m_currentPitchOffset + sharedPitchSemis);
         
         float oscSample = m_oscillator.tick();
         sampleL = oscSample;
@@ -232,7 +255,7 @@ void VoiceProcessor::process(const ModInputs& mods, float& outL, float& outR, Gl
         // ── SAMPLE PLAYBACK MODE ──
         // Pitch ratio with routing modulations
         float routingPitchRatio = std::pow(2.0f, pitchMod);
-        float finalRatio = routingPitchRatio * std::pow(2.0f, m_currentPitchOffset / 12.0f);
+        float finalRatio = routingPitchRatio * std::pow(2.0f, (m_currentPitchOffset + sharedPitchSemis) / 12.0f);
         m_readPointer += finalRatio;
         
         while (m_readPointer >= 1.0) {
@@ -275,27 +298,30 @@ void VoiceProcessor::process(const ModInputs& mods, float& outL, float& outR, Gl
     outL = sampleL * envAmp * finalVol;
     outR = sampleR * envAmp * finalVol;
     
-    // Apply pan modulation
-    if (std::abs(panMod) > 0.001f) {
-        float panL = std::min(1.0f, 1.0f - panMod);
-        float panR = std::min(1.0f, 1.0f + panMod);
+    // Apply pan modulation + live NodeParamBlock pan
+    const float effectivePan = std::clamp(panMod + sharedPanOffset, -1.0f, 1.0f);
+    if (std::abs(effectivePan) > 0.001f) {
+        float panL = std::min(1.0f, 1.0f - effectivePan);
+        float panR = std::min(1.0f, 1.0f + effectivePan);
         outL *= panL;
         outR *= panR;
     }
     
     // Apply SVF filter (replaces naive 1-pole)
     if (m_hasFilter) {
+        if (sharedCutoff > 10.0f && std::abs(sharedCutoff - m_filterCutoff) > 0.5f) {
+            m_filterCutoff = sharedCutoff;
+            m_svfL.setCutoff(m_filterCutoff);
+            m_svfR.setCutoff(m_filterCutoff);
+        }
         m_svfL.setCutoffMod(cutoffMod);
         m_svfR.setCutoffMod(cutoffMod);
         
-        // Apply resonance modulation
-        if (std::abs(resMod) > 0.001f) {
-            float modRes = m_filterResonance * (1.0f + resMod);
-            if (modRes < 0.1f) modRes = 0.1f;
-            if (modRes > 10.0f) modRes = 10.0f;
-            m_svfL.setResonance(modRes);
-            m_svfR.setResonance(modRes);
-        }
+        const float baseRes = (sharedRes > 0.05f) ? sharedRes : m_filterResonance;
+        float effRes = baseRes * (1.0f + resMod);
+        effRes = std::clamp(effRes, 0.1f, 10.0f);
+        m_svfL.setResonance(effRes);
+        m_svfR.setResonance(effRes);
         
         outL = m_svfL.process(outL);
         outR = m_svfR.process(outR);

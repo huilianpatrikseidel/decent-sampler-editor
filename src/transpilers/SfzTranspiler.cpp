@@ -30,8 +30,9 @@ std::string SfzTranspiler::generate(const ProjectManager* pm,
             const std::string name = k->name.empty() ? "Knob" : k->name;
             output += "label_cc" + std::to_string(ccCounter) + "=" + name + "\n";
             output += "set_cc" + std::to_string(ccCounter) + "=0\n";
-            if (!k->targetNodeId.isNull() && !k->targetProperty.empty()) {
-                nodePropertyToCC[k->targetNodeId][k->targetProperty] = ccCounter;
+            if (!k->bindings.empty() && !k->bindings.front().targetNodeId.isNull() &&
+                !k->bindings.front().parameter.empty()) {
+                nodePropertyToCC[k->bindings.front().targetNodeId][k->bindings.front().parameter] = ccCounter;
             }
             ++ccCounter;
         }
@@ -43,8 +44,6 @@ std::string SfzTranspiler::generate(const ProjectManager* pm,
         void visit(const UiMenu*) override {}
         void visit(const UiXYPad*) override {}
         void visit(const UiOscilloscope*) override {}
-        void visit(const UiKeyboard*) override {}
-        void visit(const UiTab*) override {}
         void visit(const UiLine*) override {}
         void visit(const UiMultiFrameImage*) override {}
     };

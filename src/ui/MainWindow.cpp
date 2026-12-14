@@ -3,10 +3,11 @@
 #include <SDL3/SDL_scancode.h>
 
 #include "common/I18n.h"
+#include "core/AppSettings.h"
 #include "core/ProjectSerializer.h"
 
 #ifndef DSE_APP_VERSION
-#define DSE_APP_VERSION "2.0.0"
+#define DSE_APP_VERSION "1.0.0"
 #endif
 
 namespace ds::ui {
@@ -14,7 +15,7 @@ namespace ds::ui {
 MainWindow::MainWindow(guik::ApplicationContext& app,
                        ApplicationController& ctrl,
                        bool headlessOffscreen)
-    : m_app(app), m_ctrl(ctrl) {
+    : m_app(app), m_ctrl(ctrl), m_headlessOffscreen(headlessOffscreen) {
     m_win = m_app.windows().createWindow({
         .title = "decent sampler editor",
         .size = {1440, 900},
@@ -148,7 +149,9 @@ MainWindow::MainWindow(guik::ApplicationContext& app,
 
     // 6. Modal Dialog Overlays on window root
     m_settingsDlg = std::make_unique<SettingsDialogView>(
-        m_app, m_win->rootWidget(), m_ctrl, [this]() { refreshLocalizedChrome(); });
+        m_app, m_win->rootWidget(), m_ctrl,
+        [this]() { refreshLocalizedChrome(); },
+        [this]() { if (m_shell) m_shell->checkForUpdates(/*silent=*/false); });
     m_effectEditorDlg = std::make_unique<EffectEditorDialogView>(
         m_app, m_win->rootWidget(), m_ctrl, m_win);
     m_exportModal = std::make_unique<ExportProgressModal>(
@@ -240,6 +243,11 @@ MainWindow::MainWindow(guik::ApplicationContext& app,
     refreshPresetsSidebar();
     setActiveWorkspace(m_activeWorkspace);
     refreshStatusBar();
+
+    if (!m_headlessOffscreen && !m_startupUpdateChecked && AppSettings::instance().autoCheckUpdates()) {
+        m_startupUpdateChecked = true;
+        if (m_shell) m_shell->checkForUpdates(/*silent=*/true);
+    }
 }
 
 MainWindow::~MainWindow() {
@@ -442,12 +450,74 @@ void MainWindow::refreshLocalizedChrome() {
 
         guik::AboutDialogDesc about;
         about.app_name = "decent sampler editor";
-        about.subtitle = ds::tr("App", "Subtitle");
+        about.subtitle = ds::tr("About", "Subtitle");
         about.version_text = std::string("v") + DSE_APP_VERSION;
-        about.engine_tag = "gauderio ui kit • C++20 • miniaudio • vst3";
-        about.copyright_text = "© 2026 Gauderio Studio";
-        about.license_text = "100% Qt-Free Native GPU SDF Architecture";
+        about.engine_tag = {};
+        about.copyright_text = "© 2026 Huilian Patrik Seidel";
+        about.license_text = "GNU LGPL v3";
+        about.version_label = ds::tr("About", "Version");
+        about.copyright_label = ds::tr("About", "Copyright");
+        about.license_label = ds::tr("About", "License");
+        about.app_license_body =
+            "Decent Sampler Editor — GNU Lesser General Public License (LGPL) Version 3\n"
+            "Copyright (C) 2026 Huilian Patrik Seidel.\n\n"
+            "This program is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, version 3 of the License, or (at your option) any later version.\n\n"
+            "This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License (LICENSE) bundled with this distribution.";
+        about.third_party = {
+            {"miniaudio", "0.11", "Public Domain / MIT-0", "Copyright (c) David Reid", ds::tr("About", "Audio playback & I/O backend")},
+            {"FFTConvolver", "1.0", "MIT", "Copyright (c) 2017 HiFi-LoFi", ds::tr("About", "Partitioned FFT convolution reverb engine")},
+            {"SQLite", "3.x", "Public Domain", "Hipp, Wyrick & Company, Inc.", ds::tr("About", "Embedded local project database")},
+            {"RtMidi", "6.0", "MIT", "Copyright (c) 2003-2023 Gary P. Scavone", ds::tr("About", "Cross-platform realtime MIDI input")},
+            {"miniz", "3.0", "MIT", "Copyright (c) Rich Geldreich / RAD Game Tools", ds::tr("About", "ZIP packaging for .dslibrary export")},
+            {"concurrentqueue", "1.0", "Simplified BSD / Boost", "Copyright (c) Cameron Desrochers", ds::tr("About", "Lock-free MPMC audio/UI queues")},
+            {"Steinberg VST3 SDK", "3.7", "GPL v3 / Steinberg SDK", "Copyright (c) 2024 Steinberg Media Technologies GmbH", ds::tr("About", "VST3 plugin hosting & bundled DSP modules")},
+            {"stb_image", "Public Domain", "MIT / Public Domain (Unlicense)", "Sean Barrett", ds::tr("About", "Image decode for instrument panels")},
+        };
+        about.close_label = ds::tr("Dialog", "Close");
+        about.tab_about_label = ds::tr("About", "TabAbout");
+        about.tab_third_party_label = ds::tr("About", "TabThirdParty");
+        about.tab_licenses_label = ds::tr("About", "TabLicenses");
         m_shell->setAboutInfo(std::move(about));
+
+        guik::UpdateConfig updCfg;
+        updCfg.app_slug = "DecentSamplerEditor";
+        updCfg.app_name = "Decent Sampler Editor";
+        updCfg.current_version = DSE_APP_VERSION;
+#ifdef DSE_UPDATE_MANIFEST_URL
+        updCfg.manifest_url = DSE_UPDATE_MANIFEST_URL;
+#endif
+#ifdef DSE_APP_ID
+        updCfg.flatpak_app_id = DSE_APP_ID;
+#endif
+        updCfg.user_agent = std::string("DecentSamplerEditor/") + DSE_APP_VERSION;
+        updCfg.get_skipped_version = []() { return AppSettings::instance().skippedUpdateVersion(); };
+        updCfg.set_skipped_version = [](const std::string& v) { AppSettings::instance().setSkippedUpdateVersion(v); };
+        updCfg.on_request_app_quit = [this]() { if (m_win) m_win->requestClose(); };
+
+        guik::UpdateDialogLabels updLbl;
+        updLbl.title = ds::tr("Update", "Title");
+        updLbl.checking_title = ds::tr("Update", "CheckingTitle");
+        updLbl.up_to_date_title = ds::tr("Update", "UpToDateTitle");
+        updLbl.up_to_date_body = ds::tr("Update", "UpToDateBody");
+        updLbl.available_subtitle = ds::tr("Update", "AvailableSubtitle");
+        updLbl.error_title = ds::tr("Update", "ErrorTitle");
+        updLbl.current_version_label = ds::tr("Update", "CurrentVersion");
+        updLbl.new_version_label = ds::tr("Update", "NewVersion");
+        updLbl.whats_new_label = ds::tr("Update", "WhatsNew");
+        updLbl.btn_release_notes = ds::tr("Update", "ReleaseNotes");
+        updLbl.downloading_label = ds::tr("Update", "Downloading");
+        updLbl.verifying_label = ds::tr("Update", "Verifying");
+        updLbl.installing_label = ds::tr("Update", "Installing");
+        updLbl.flatpak_hint = ds::tr("Update", "FlatpakHint");
+        updLbl.btn_download_install = ds::tr("Update", "DownloadInstall");
+        updLbl.btn_open_flathub = ds::tr("Update", "OpenFlathub");
+        updLbl.btn_copy_cmd = ds::tr("Update", "CopyCommand");
+        updLbl.btn_copied = ds::tr("Update", "Copied");
+        updLbl.btn_skip = ds::tr("Update", "SkipVersion");
+        updLbl.btn_later = ds::tr("Update", "Later");
+        updLbl.btn_cancel = ds::tr("Dialog", "Cancel");
+        updLbl.btn_close = ds::tr("Dialog", "Close");
+        m_shell->setUpdateConfig(std::move(updCfg), std::move(updLbl));
     }
 
     if (m_libraryWs) m_libraryWs->refreshLocalization();
@@ -568,6 +638,9 @@ std::vector<guik::MenuItem> MainWindow::buildMenuItems(size_t menuIdx) {
                     }
                 }},
                 {"sep_h", "", "", {}, true, false, true, {}, nullptr},
+                {"check_updates", ds::tr("Action", "CheckUpdates"), "", {}, true, false, false, {}, [this]() {
+                    if (m_shell) m_shell->checkForUpdates(/*silent=*/false);
+                }},
                 {"about", ds::tr("Action", "About"), "", {}, true, false, false, {}, [this]() {
                     if (m_shell) m_shell->openAbout();
                 }}

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.15)
 
-project(SamplerEditorPlugins VERSION 2.0.0)
+project(SamplerEditorPlugins VERSION 1.0.0)
 
 # Disable the automatic symlink creation which requires Admin rights on Windows
 set(SMTG_CREATE_PLUGIN_LINK OFF CACHE BOOL "Disable plugin symlink" FORCE)
@@ -70,6 +70,15 @@ function(add_sampler_plugin PLUGIN_NAME SOURCE_FILES)
         target_sources(${PLUGIN_NAME} PRIVATE
             "${VST3_SDK_ROOT}/public.sdk/source/main/dllmain.cpp"
         )
+        if(COMMAND guik_add_win32_version_resource)
+            guik_add_win32_version_resource(${PLUGIN_NAME}
+                PRODUCT_NAME "Decent Sampler Editor"
+                DESCRIPTION "Decent Sampler Editor - ${PLUGIN_NAME} VST3 Effect Plugin"
+                ORIGINAL_FILENAME "${PLUGIN_NAME}.vst3"
+                INTERNAL_NAME "${PLUGIN_NAME}.vst3"
+                VERSION_BUILD "${BUILD_NUMBER}"
+            )
+        endif()
         install(TARGETS ${PLUGIN_NAME}
             RUNTIME DESTINATION "VST3"
             LIBRARY DESTINATION "VST3"

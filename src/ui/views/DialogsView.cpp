@@ -68,10 +68,14 @@ float evalEqResponseDb(const std::vector<EqBand>& bands, float freqHz) {
 SettingsDialogView::SettingsDialogView(guik::ApplicationContext& app,
                                        guik::Widget* overlayHost,
                                        ApplicationController& ctrl,
-                                       std::function<void()> onLanguageChanged)
-    : m_app(app), m_ctrl(ctrl), m_onLanguageChanged(std::move(onLanguageChanged)) {
+                                       std::function<void()> onLanguageChanged,
+                                       std::function<void()> onCheckUpdates)
+    : m_app(app)
+    , m_ctrl(ctrl)
+    , m_onLanguageChanged(std::move(onLanguageChanged))
+    , m_onCheckUpdates(std::move(onCheckUpdates)) {
     m_dialog = overlayHost->emplaceChild<guik::Dialog>(ds::tr("Dialog", "SettingsTitle"), &m_app);
-    m_dialog->setDialogSize(560.0f, 520.0f);
+    m_dialog->setDialogSize(560.0f, 580.0f);
     m_dialog->setButtons(ds::tr("Dialog", "ApplyClose"), ds::tr("Dialog", "Cancel"));
 
     auto* scroll = m_dialog->bodyHost()->emplaceChild<guik::ScrollView>(&m_app);
@@ -125,6 +129,29 @@ SettingsDialogView::SettingsDialogView(guik::ApplicationContext& app,
     m_langCombo = m_langField->setControl<guik::DropdownList>(&m_app);
     m_langCombo->setOptions(kLanguageLabels);
 
+    content->emplaceChild<guik::Divider>(false, &m_app);
+
+    // 4. Updates
+    auto* updRow = content->emplaceChild<guik::Widget>(&m_app);
+    updRow->style().direction = guik::FlexDirection::Row;
+    updRow->style().align_items = guik::AlignItems::Center;
+    updRow->style().gap = 12.0f;
+
+    m_autoUpdateChk = updRow->emplaceChild<guik::Checkbox>(ds::tr("Settings", "AutoCheckUpdates"), &m_app);
+    m_autoUpdateChk->style().flex_grow = 1.0f;
+    m_autoUpdateChk->setCheckState(
+        AppSettings::instance().autoCheckUpdates() ? guik::CheckState::Checked : guik::CheckState::Unchecked,
+        false);
+
+    m_checkUpdateBtn = updRow->emplaceChild<guik::Button>(ds::tr("Settings", "CheckUpdatesNow"), guik::ButtonVariant::Outline, &m_app);
+    m_checkUpdateBtn->style().height = 30.0f;
+    m_checkUpdateBtn->onClick.connect([this]() {
+        if (m_onCheckUpdates) {
+            close();
+            m_onCheckUpdates();
+        }
+    });
+
     m_dialog->onConfirmed.connect([this](bool ok) {
         if (ok) applyAudioMidiSettings();
     });
@@ -142,6 +169,8 @@ void SettingsDialogView::refreshLocalization() {
     if (m_bufField) m_bufField->setLabel(ds::tr("Settings", "BufferSize"));
     if (m_midiField) m_midiField->setLabel(ds::tr("Settings", "MidiPort"));
     if (m_langField) m_langField->setLabel(ds::tr("Settings", "Language"));
+    if (m_autoUpdateChk) m_autoUpdateChk->setLabel(ds::tr("Settings", "AutoCheckUpdates"));
+    if (m_checkUpdateBtn) m_checkUpdateBtn->setLabel(ds::tr("Settings", "CheckUpdatesNow"));
 }
 
 void SettingsDialogView::populateDevices() {
@@ -188,10 +217,18 @@ void SettingsDialogView::populateDevices() {
         if (kLanguages[i] == savedLang) langIdx = i;
     }
     m_langCombo->setSelectedIndex(langIdx, false);
+    if (m_autoUpdateChk) {
+        m_autoUpdateChk->setCheckState(
+            s.autoCheckUpdates() ? guik::CheckState::Checked : guik::CheckState::Unchecked,
+            false);
+    }
 }
 
 void SettingsDialogView::applyAudioMidiSettings() {
     auto& s = AppSettings::instance();
+    if (m_autoUpdateChk) {
+        s.setAutoCheckUpdates(m_autoUpdateChk->checkState() == guik::CheckState::Checked);
+    }
 
     std::string devId;
     if (const size_t idx = m_audioDeviceCombo->selectedIndex(); idx < m_audioDevices.size()) {

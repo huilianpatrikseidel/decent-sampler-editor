@@ -19,7 +19,8 @@ public:
     SettingsDialogView(guik::ApplicationContext& app,
                        guik::Widget* overlayHost,
                        ApplicationController& ctrl,
-                       std::function<void()> onLanguageChanged);
+                       std::function<void()> onLanguageChanged,
+                       std::function<void()> onCheckUpdates = {});
 
     void open();
     void close();
@@ -33,6 +34,7 @@ private:
     guik::ApplicationContext& m_app;
     ApplicationController& m_ctrl;
     std::function<void()> m_onLanguageChanged;
+    std::function<void()> m_onCheckUpdates;
 
     guik::Dialog* m_dialog{nullptr};
     guik::AppearanceSettingsSection* m_appearance{nullptr};
@@ -48,6 +50,8 @@ private:
     guik::DropdownList* m_bufferSizeCombo{nullptr};
     guik::DropdownList* m_midiPortCombo{nullptr};
     guik::DropdownList* m_langCombo{nullptr};
+    guik::Checkbox* m_autoUpdateChk{nullptr};
+    guik::Button* m_checkUpdateBtn{nullptr};
 
     std::vector<AudioDeviceInfo> m_audioDevices;
     std::vector<std::string> m_midiPorts;

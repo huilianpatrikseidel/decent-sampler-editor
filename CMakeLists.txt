@@ -10,7 +10,7 @@ else()
     file(WRITE "${BUILD_NUMBER_FILE}" "1")
 endif()
 
-project(DecentSamplerEditor VERSION 2.0.0 LANGUAGES C CXX)
+project(DecentSamplerEditor VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -90,6 +90,10 @@ function(dse_reuse_cached_dep var_suffix dep_dir)
         return()
     endif()
     set(_dse_dep_candidates "${CMAKE_CURRENT_SOURCE_DIR}/build/_deps/${dep_dir}")
+    if(DEFINED GUIK_DEPS_DIR AND NOT "${GUIK_DEPS_DIR}" STREQUAL "")
+        list(APPEND _dse_dep_candidates "${GUIK_DEPS_DIR}/${dep_dir}")
+    endif()
+    list(APPEND _dse_dep_candidates "${CMAKE_CURRENT_SOURCE_DIR}/../.guik-deps/${dep_dir}")
     if(DEFINED FETCHCONTENT_BASE_DIR AND NOT "${FETCHCONTENT_BASE_DIR}" STREQUAL "")
         list(APPEND _dse_dep_candidates "${FETCHCONTENT_BASE_DIR}/${dep_dir}")
     endif()
@@ -285,6 +289,7 @@ add_library(dsCommon STATIC
     src/common/I18n.h
     src/common/I18n.cpp
     src/common/FxFaceplate.h
+    src/common/DsColor.h
     src/common/Md5.h
     "${DSE_EMBEDDED_LOC_CPP}"
     "${DSE_EMBEDDED_LOC_HPP}"
@@ -475,6 +480,8 @@ add_library(CoreLib ${DSE_LIB_TYPE}
     src/core/AudioAnalyzer.cpp
     src/core/PlaybackSequencer.h
     src/core/PlaybackSequencer.cpp
+    src/core/LivePreviewEngine.h
+    src/core/LivePreviewEngine.cpp
     src/core/ApplicationController.h
     src/core/ApplicationController.cpp
     src/core/InitWorker.h
@@ -572,9 +579,16 @@ add_library(AppUiLib ${DSE_LIB_TYPE}
     src/ui/views/DialogsView.h
     src/ui/views/DialogsView.cpp
 )
+set(DSE_GITHUB_OWNER "huilianpatrikseidel")
+set(DSE_GITHUB_REPO  "decent-sampler-editor")
+set(DSE_APP_ID       "io.github.huilianpatrikseidel.DecentSamplerEditor")
+set(DSE_UPDATE_MANIFEST_URL "https://github.com/${DSE_GITHUB_OWNER}/${DSE_GITHUB_REPO}/releases/latest/download/latest.json")
+
 target_compile_definitions(AppUiLib PRIVATE
     APPUILIB_BUILD
     DSE_APP_VERSION="${PROJECT_VERSION}.${BUILD_NUMBER}"
+    DSE_APP_ID="${DSE_APP_ID}"
+    DSE_UPDATE_MANIFEST_URL="${DSE_UPDATE_MANIFEST_URL}"
 )
 target_include_directories(AppUiLib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AppUiLib PUBLIC
@@ -592,13 +606,13 @@ dse_configure_library(AppUiLib)
 # Layer 5: DecentSamplerEditor Executable
 # ---------------------------------------------------------------------------
 set(DSE_EXE_SOURCES src/main.cpp)
-if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/app-icon.ico")
-    set(DSE_ICON_RC "${CMAKE_BINARY_DIR}/generated/app-icon.rc")
-    file(WRITE "${DSE_ICON_RC}" "IDI_ICON1 ICON DISCARDABLE \"${CMAKE_CURRENT_SOURCE_DIR}/app-icon.ico\"\n")
-    list(APPEND DSE_EXE_SOURCES "${DSE_ICON_RC}")
-endif()
-
 add_executable(DecentSamplerEditor ${DSE_EXE_SOURCES})
+guik_add_win32_version_resource(DecentSamplerEditor
+    PRODUCT_NAME "Decent Sampler Editor"
+    DESCRIPTION "Decent Sampler Editor"
+    ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/app-icon.ico"
+    VERSION_BUILD "${BUILD_NUMBER}"
+)
 target_compile_definitions(DecentSamplerEditor PRIVATE DSE_APP_VERSION="${PROJECT_VERSION}.${BUILD_NUMBER}")
 target_link_libraries(DecentSamplerEditor PRIVATE AppUiLib)
 if(WIN32)
@@ -628,13 +642,55 @@ set_target_properties(CoreLib PROPERTIES PREFIX "" OUTPUT_NAME "dsCore")
 set_target_properties(TranspilersLib PROPERTIES PREFIX "" OUTPUT_NAME "dsTranspilers")
 set_target_properties(AppUiLib PROPERTIES PREFIX "" OUTPUT_NAME "dsAppUi")
 
-# ---------------------------------------------------------------------------
-# Install / Release Bundle Staging (Deploy/) — 100% Qt-Free!
-# ---------------------------------------------------------------------------
-set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/Deploy" CACHE PATH "Install prefix" FORCE)
+guik_add_win32_version_resource(Vst3HostLib
+    PRODUCT_NAME "Decent Sampler Editor"
+    DESCRIPTION "Decent Sampler Editor - VST3 Plugin Host"
+    VERSION_BUILD "${BUILD_NUMBER}"
+)
+guik_add_win32_version_resource(AudioEngineLib
+    PRODUCT_NAME "Decent Sampler Editor"
+    DESCRIPTION "Decent Sampler Editor - Real-Time Audio & MIDI Engine"
+    VERSION_BUILD "${BUILD_NUMBER}"
+)
+guik_add_win32_version_resource(CoreLib
+    PRODUCT_NAME "Decent Sampler Editor"
+    DESCRIPTION "Decent Sampler Editor - Core Instrument Model"
+    VERSION_BUILD "${BUILD_NUMBER}"
+)
+guik_add_win32_version_resource(TranspilersLib
+    PRODUCT_NAME "Decent Sampler Editor"
+    DESCRIPTION "Decent Sampler Editor - Preset & SFZ Transpilers"
+    VERSION_BUILD "${BUILD_NUMBER}"
+)
+guik_add_win32_version_resource(AppUiLib
+    PRODUCT_NAME "Decent Sampler Editor"
+    DESCRIPTION "Decent Sampler Editor - Application Views & UI Designer"
+    VERSION_BUILD "${BUILD_NUMBER}"
+)
 
-install(TARGETS DecentSamplerEditor RUNTIME DESTINATION ".")
+# ---------------------------------------------------------------------------
+# Install / Release Bundle Staging (Windows Deploy/ + Linux FHS/Flatpak + macOS)
+# ---------------------------------------------------------------------------
+if(UNIX AND NOT APPLE)
+    include(GNUInstallDirs)
+    set(DSE_INSTALL_BIN_DIR "${CMAKE_INSTALL_BINDIR}")
+    set(DSE_INSTALL_LIB_DIR "${CMAKE_INSTALL_LIBDIR}")
+    set_target_properties(DecentSamplerEditor PROPERTIES
+        INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}"
+    )
+else()
+    set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/Deploy" CACHE PATH "Install prefix" FORCE)
+    set(DSE_INSTALL_BIN_DIR ".")
+    set(DSE_INSTALL_LIB_DIR ".")
+endif()
+
+install(TARGETS DecentSamplerEditor RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}")
 if(DSE_BUILD_SHARED)
+    foreach(_dse_lib IN ITEMS MiniaudioLib FFTConvolverLib Vst3HostLib AudioEngineLib CoreLib TranspilersLib AppUiLib)
+        if(UNIX AND NOT APPLE)
+            set_target_properties(${_dse_lib} PROPERTIES INSTALL_RPATH "$ORIGIN")
+        endif()
+    endforeach()
     install(TARGETS
         MiniaudioLib
         FFTConvolverLib
@@ -643,14 +699,14 @@ if(DSE_BUILD_SHARED)
         CoreLib
         TranspilersLib
         AppUiLib
-        RUNTIME DESTINATION "."
-        LIBRARY DESTINATION "."
+        RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}"
+        LIBRARY DESTINATION "${DSE_INSTALL_LIB_DIR}"
     )
     if(TARGET miniz)
-        install(FILES "$<TARGET_FILE:miniz>" DESTINATION ".")
+        install(FILES "$<TARGET_FILE:miniz>" DESTINATION "${DSE_INSTALL_LIB_DIR}")
     endif()
     if(TARGET rtmidi)
-        install(FILES "$<TARGET_FILE:rtmidi>" DESTINATION ".")
+        install(FILES "$<TARGET_FILE:rtmidi>" DESTINATION "${DSE_INSTALL_LIB_DIR}")
     endif()
     install(TARGETS
         guik_core
@@ -658,20 +714,20 @@ if(DSE_BUILD_SHARED)
         guik_platform_extras
         guik_widgets_std
         guik_widgets_music
-        RUNTIME DESTINATION "."
-        LIBRARY DESTINATION "."
+        RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}"
+        LIBRARY DESTINATION "${DSE_INSTALL_LIB_DIR}"
     )
     if(TARGET guik_yoga)
-        install(TARGETS guik_yoga RUNTIME DESTINATION "." LIBRARY DESTINATION ".")
+        install(TARGETS guik_yoga RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}" LIBRARY DESTINATION "${DSE_INSTALL_LIB_DIR}")
     endif()
     if(TARGET SDL3-shared)
-        install(TARGETS SDL3-shared RUNTIME DESTINATION "." LIBRARY DESTINATION ".")
+        install(TARGETS SDL3-shared RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}" LIBRARY DESTINATION "${DSE_INSTALL_LIB_DIR}")
     endif()
     if(TARGET freetype)
-        install(TARGETS freetype RUNTIME DESTINATION "." LIBRARY DESTINATION ".")
+        install(TARGETS freetype RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}" LIBRARY DESTINATION "${DSE_INSTALL_LIB_DIR}")
     endif()
     if(TARGET harfbuzz)
-        install(TARGETS harfbuzz RUNTIME DESTINATION "." LIBRARY DESTINATION ".")
+        install(TARGETS harfbuzz RUNTIME DESTINATION "${DSE_INSTALL_BIN_DIR}" LIBRARY DESTINATION "${DSE_INSTALL_LIB_DIR}")
     endif()
     if(WIN32 AND MINGW)
         get_filename_component(DSE_COMPILER_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
@@ -681,6 +737,19 @@ if(DSE_BUILD_SHARED)
             endif()
         endforeach()
     endif()
+endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+    if(UNIX AND NOT APPLE)
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+    else()
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION ".")
+    endif()
+endif()
+if(UNIX AND NOT APPLE)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/flatpak/io.github.huilianpatrikseidel.DecentSamplerEditor.desktop"
+        DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/flatpak/io.github.huilianpatrikseidel.DecentSamplerEditor.metainfo.xml"
+        DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/metainfo")
 endif()
 
 # ---------------------------------------------------------------------------

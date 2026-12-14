@@ -112,7 +112,7 @@ bool writeFilmstripPng(const std::string& path, int frameW, int frameH,
                        int numFrames, bool vertical = true);
 
 // ---------------------------------------------------------------------------
-// Legacy SQLite libraries.db & JSON v2.0.0 Builders
+// SQLite libraries.db & JSON v1.0.0 Builders
 // ---------------------------------------------------------------------------
 struct LegacyDbProjectRow {
     std::string name;

@@ -16,7 +16,7 @@
 #include "ui/views/UiDesignerWorkspaceView.h"
 
 #ifndef DSE_APP_VERSION
-#define DSE_APP_VERSION "2.0.0"
+#define DSE_APP_VERSION "1.0.0"
 #endif
 
 int main(int argc, char** argv) {
@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
 
     const std::string savedTheme = settings.theme();
     const bool startDark = (savedTheme == "dark") ||
-                           (savedTheme == "system" && guik::Win32WindowChrome::systemPrefersDark());
+                           (savedTheme == "system" && guik::Platform::systemPrefersDark());
 
     // 2. Single Accent Color Point: #FF6600 (Gauderio UI Kit derives all OKLCH shades,
     //    WCAG 2.1 pairs, music curves, borders, and procedural Splash/About shaders automatically).
@@ -77,10 +77,10 @@ int main(int argc, char** argv) {
 
     guik::AsyncBootDesc bootDesc;
     bootDesc.splash.app_name = "decent sampler editor";
-    bootDesc.splash.subtitle = "instrument authoring & dsp studio";
+    bootDesc.splash.subtitle = {};
     bootDesc.splash.version_text = std::string("v") + DSE_APP_VERSION;
     bootDesc.splash.engine_tag = "gauderio ui kit • C++20";
-    bootDesc.splash.initial_status = "Initializing studio subsystems...";
+    bootDesc.splash.initial_status = "Initializing...";
 
     bootDesc.background_init = [&controller](
         const guik::CancellationToken& cancel,

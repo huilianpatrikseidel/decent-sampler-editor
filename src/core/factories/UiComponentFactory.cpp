@@ -7,98 +7,107 @@ std::unique_ptr<UiComponent> UiComponentFactory::fromJson(const nlohmann::json& 
 
     if (type == "UiKnob") {
         auto knob = std::make_unique<UiKnob>();
-        knob->filmstripPath = uiObj.value("filmstripPath", std::string{});
-        knob->frameCount = uiObj.value("frameCount", 1);
-        knob->isVertical = uiObj.value("isVertical", true);
-        knob->filmstripHorizontal = uiObj.value("filmstripHorizontal", false);
-        knob->currentValue = uiObj.value("currentValue", 0.0);
-        knob->minValue = uiObj.value("minValue", 0.0);
-        knob->maxValue = uiObj.value("maxValue", 1.0);
+        knob->deserializeControlFields(uiObj);
         comp = std::move(knob);
     } else if (type == "UiSlider") {
         auto slider = std::make_unique<UiSlider>();
-        slider->filmstripPath = uiObj.value("filmstripPath", std::string{});
-        slider->frameCount = uiObj.value("frameCount", 1);
-        slider->isVertical = uiObj.value("isVertical", true);
-        slider->filmstripHorizontal = uiObj.value("filmstripHorizontal", false);
-        slider->currentValue = uiObj.value("currentValue", 0.0);
-        slider->minValue = uiObj.value("minValue", 0.0);
-        slider->maxValue = uiObj.value("maxValue", 1.0);
+        slider->deserializeControlFields(uiObj);
         comp = std::move(slider);
     } else if (type == "UiButton") {
-        auto button = std::make_unique<UiButton>();
-        button->imagePathOn = uiObj.value("imagePathOn", std::string{});
-        button->imagePathOff = uiObj.value("imagePathOff", std::string{});
-        button->isToggle = uiObj.value("isToggle", false);
-        button->isPressed = uiObj.value("isPressed", false);
-        comp = std::move(button);
+        auto btn = std::make_unique<UiButton>();
+        btn->style = uiObj.value("style", std::string("text"));
+        btn->stateIndex = uiObj.value("stateIndex", 0);
+        btn->mainImage = uiObj.value("mainImage", std::string{});
+        btn->hoverImage = uiObj.value("hoverImage", std::string{});
+        btn->clickImage = uiObj.value("clickImage", std::string{});
+        btn->disabledOpacity = uiObj.value("disabledOpacity", 0.5);
+        if (uiObj.contains("states") && uiObj["states"].is_array()) {
+            for (const auto& st : uiObj["states"]) {
+                btn->states.push_back(UiControlState::fromJson(st));
+            }
+        }
+        comp = std::move(btn);
     } else if (type == "UiLabel") {
         auto lbl = std::make_unique<UiLabel>();
         lbl->text = uiObj.value("text", std::string{});
         lbl->font = uiObj.value("font", std::string("Arial"));
         lbl->fontSize = uiObj.value("fontSize", 12);
-        lbl->colorHex = uiObj.value("colorHex", std::string("#FFFFFF"));
+        lbl->colorHex = uiObj.value("colorHex", std::string("#FFFFFFFF"));
+        lbl->hAlign = uiObj.value("hAlign", std::string("center"));
+        lbl->vAlign = uiObj.value("vAlign", std::string("center"));
+        lbl->orientation = uiObj.value("orientation", std::string("horizontal"));
         comp = std::move(lbl);
     } else if (type == "UiShape") {
         auto shape = std::make_unique<UiShape>();
         shape->shapeType = uiObj.value("shapeType", std::string("Rectangle"));
-        shape->fillColorHex = uiObj.value("fillColorHex", std::string("#404040"));
-        shape->strokeColorHex = uiObj.value("strokeColorHex", std::string("#808080"));
-        shape->strokeWidth = uiObj.value("strokeWidth", 1);
+        shape->fillColorHex = uiObj.value("fillColorHex", std::string("#FF808080"));
+        shape->strokeColorHex = uiObj.value("strokeColorHex", std::string("#00000000"));
+        shape->strokeWidth = uiObj.value("strokeWidth", 0);
         comp = std::move(shape);
     } else if (type == "UiImage") {
         auto img = std::make_unique<UiImage>();
         img->imagePath = uiObj.value("imagePath", std::string{});
+        img->aspectRatioMode = uiObj.value("aspectRatioMode", std::string("preserve"));
+        img->opacity = uiObj.value("opacity", 1.0);
         comp = std::move(img);
-    } else if (type == "UiKeyboard") {
-        auto kb = std::make_unique<UiKeyboard>();
-        kb->loNote = uiObj.value("loNote", 0);
-        kb->hiNote = uiObj.value("hiNote", 127);
-        kb->colorHex = uiObj.value("colorHex", std::string("#FFFFFF"));
-        comp = std::move(kb);
     } else if (type == "UiLine") {
         auto line = std::make_unique<UiLine>();
-        line->color = uiObj.value("color", std::string("#FFFFFF"));
-        line->thickness = uiObj.value("thickness", 1);
+        line->x1 = uiObj.value("x1", 0.0);
+        line->y1 = uiObj.value("y1", 0.0);
+        line->x2 = uiObj.value("x2", 120.0);
+        line->y2 = uiObj.value("y2", 0.0);
+        line->color = uiObj.value("color", std::string("#FFFFFFFF"));
+        line->thickness = uiObj.value("thickness", 1.0);
+        line->syncBoundsFromEndpoints();
         comp = std::move(line);
     } else if (type == "UiMultiFrameImage") {
         auto mimg = std::make_unique<UiMultiFrameImage>();
         mimg->imagePath = uiObj.value("imagePath", std::string{});
         mimg->numFrames = uiObj.value("numFrames", 1);
+        mimg->frameRate = uiObj.value("frameRate", 24);
         mimg->orientation = uiObj.value("orientation", std::string("vertical"));
+        mimg->playbackMode = uiObj.value("playbackMode", std::string("forward_loop"));
+        mimg->opacity = uiObj.value("opacity", 1.0);
         comp = std::move(mimg);
     } else if (type == "UiMenu") {
         auto menu = std::make_unique<UiMenu>();
-        if (uiObj.contains("options") && uiObj["options"].is_array()) {
-            for (const auto& o : uiObj["options"]) {
-                if (o.is_string()) menu->options.push_back(o.get<std::string>());
-            }
-        }
+        menu->selectedIndex = uiObj.value("selectedIndex", 1);
+        menu->requireSelection = uiObj.value("requireSelection", true);
+        menu->placeholderText = uiObj.value("placeholderText", std::string("Choose..."));
         menu->font = uiObj.value("font", std::string("Arial"));
         menu->fontSize = uiObj.value("fontSize", 12);
-        menu->textColorHex = uiObj.value("textColorHex", std::string("#FFFFFF"));
-        menu->bgColorHex = uiObj.value("bgColorHex", std::string("#222222"));
+        menu->textColorHex = uiObj.value("textColorHex", std::string("#FFFFFFFF"));
+        menu->bgColorHex = uiObj.value("bgColorHex", std::string("#FF222222"));
+        menu->highlightedTextColorHex = uiObj.value("highlightedTextColorHex", std::string("#FF000000"));
+        menu->highlightedBgColorHex = uiObj.value("highlightedBgColorHex", std::string("#FFCCCCCC"));
+        menu->hAlign = uiObj.value("hAlign", std::string("left"));
+        menu->vAlign = uiObj.value("vAlign", std::string("center"));
+        if (uiObj.contains("optionItems") && uiObj["optionItems"].is_array()) {
+            for (const auto& optObj : uiObj["optionItems"]) {
+                menu->optionItems.push_back(UiMenuOption::fromJson(optObj));
+            }
+        }
         comp = std::move(menu);
     } else if (type == "UiXYPad") {
         auto pad = std::make_unique<UiXYPad>();
-        pad->fillColorHex = uiObj.value("fillColorHex", std::string("#000000"));
-        pad->indicatorColorHex = uiObj.value("indicatorColorHex", std::string("#00FF00"));
+        pad->parameterName = uiObj.value("parameterName", std::string{});
+        pad->fillColorHex = uiObj.value("fillColorHex", std::string("#FF121418"));
+        pad->outlineColorHex = uiObj.value("outlineColorHex", std::string("#FF454B58"));
+        pad->indicatorColorHex = uiObj.value("indicatorColorHex", std::string("#FFE07A38"));
+        pad->markerOutlineColorHex = uiObj.value("markerOutlineColorHex", std::string("#FFFFFFFF"));
+        pad->markerDiameter = uiObj.value("markerDiameter", 10.0);
         pad->currentX = uiObj.value("currentX", 0.5);
         pad->currentY = uiObj.value("currentY", 0.5);
+        ds::ui_detail::deserializeBindingsArray(uiObj, "xBindings", pad->xBindings);
+        ds::ui_detail::deserializeBindingsArray(uiObj, "yBindings", pad->yBindings);
         comp = std::move(pad);
     } else if (type == "UiOscilloscope") {
         auto osc = std::make_unique<UiOscilloscope>();
-        osc->lineColorHex = uiObj.value("lineColorHex", std::string("#00FF00"));
-        osc->bgColorHex = uiObj.value("bgColorHex", std::string("#000000"));
+        osc->lineColorHex = uiObj.value("lineColorHex", std::string("#FF00FF88"));
+        osc->bgColorHex = uiObj.value("bgColorHex", std::string("#FF101010"));
+        osc->lineThickness = uiObj.value("lineThickness", 1.5);
+        osc->showCenterLine = uiObj.value("showCenterLine", false);
         comp = std::move(osc);
-    } else if (type == "UiTab") {
-        auto tab = std::make_unique<UiTab>();
-        if (uiObj.contains("pages") && uiObj["pages"].is_array()) {
-            for (const auto& p : uiObj["pages"]) {
-                if (p.is_string()) tab->pages.push_back(p.get<std::string>());
-            }
-        }
-        comp = std::move(tab);
     }
 
     if (comp) {
@@ -108,22 +117,18 @@ std::unique_ptr<UiComponent> UiComponentFactory::fromJson(const nlohmann::json& 
         }
         comp->name = uiObj.value("name", std::string{});
         comp->tabName = uiObj.value("tabName", std::string("main"));
+        comp->tags = uiObj.value("tags", std::string{});
         comp->tooltip = uiObj.value("tooltip", std::string{});
-        comp->x = uiObj.value("x", 0.0);
-        comp->y = uiObj.value("y", 0.0);
-        comp->width = uiObj.value("width", comp->width);
-        comp->height = uiObj.value("height", comp->height);
+        if (type != "UiLine") {
+            comp->x = uiObj.value("x", 0.0);
+            comp->y = uiObj.value("y", 0.0);
+            comp->width = uiObj.value("width", comp->width);
+            comp->height = uiObj.value("height", comp->height);
+        }
         comp->zIndex = uiObj.value("zIndex", 0);
-        if (uiObj.contains("targetNodeId") && uiObj["targetNodeId"].is_string()) {
-            comp->targetNodeId = ds::Uuid::fromString(uiObj["targetNodeId"].get<std::string>());
-        }
-        comp->targetProperty = uiObj.value("targetProperty", std::string{});
-        if (uiObj.contains("bindings") && uiObj["bindings"].is_array()) {
-            comp->bindings.clear();
-            for (const auto& bObj : uiObj["bindings"]) {
-                comp->bindings.push_back(UiBinding::fromJson(bObj));
-            }
-        }
+        comp->visible = uiObj.value("visible", true);
+        comp->enabled = uiObj.value("enabled", true);
+        ds::ui_detail::deserializeBindingsArray(uiObj, "bindings", comp->bindings);
     }
 
     return comp;

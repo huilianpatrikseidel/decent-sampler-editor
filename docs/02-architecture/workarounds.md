@@ -123,7 +123,7 @@ and `mix`; without one it exports as `type="reverb"` with `roomSize`, `damping` 
 ## Volume: the same number means two different things
 
 Covered fully in [`../03-decent-sampler-reference/verified-format-notes.md`](../03-decent-sampler-reference/verified-format-notes.md),
-and summarised in [`../../CLAUDE.md`](../../CLAUDE.md) because it is the single most
+and summarised in [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md) because it is the single most
 expensive fact in this codebase to get wrong.
 
 The model stores decibels. The format reads a bare number as a **linear multiplier** and

@@ -234,9 +234,16 @@ std::unique_ptr<Node> ProjectManager::removeNode(const ds::Uuid& id) {
     }
 
     for (const auto& [cid, comp] : m_uiComponents) {
-        if (comp && comp->targetNodeId == id) {
-            comp->targetNodeId = {};
-            if (!m_signalsBlocked) onUiComponentModified.emit(cid, "targetNodeId");
+        if (!comp) continue;
+        bool modified = false;
+        comp->forEachBinding([&](UiBinding& b) {
+            if (b.targetNodeId == id) {
+                b.targetNodeId = {};
+                modified = true;
+            }
+        });
+        if (modified && !m_signalsBlocked) {
+            onUiComponentModified.emit(cid, "bindings");
         }
     }
 

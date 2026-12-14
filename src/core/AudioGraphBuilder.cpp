@@ -31,6 +31,7 @@ std::vector<RenderZone> AudioGraphBuilder::buildRenderGraph(ProjectManager* pm, 
             rz.modRelease = static_cast<float>(sg->modEnv.release);
 
             rz.legatoEnabled = sg->legatoEnabled;
+            rz.groupEnabled = !sg->bypassed;
             rz.glideTime = static_cast<float>(sg->glideTime);
             rz.groupId = sg->id;
 

@@ -18,6 +18,8 @@ nlohmann::json UiStateSerializer::serialize(const ProjectManager* pm) {
     state["uiHeight"] = ui->getHeight();
     state["uiBgImage"] = ui->getBgImage();
     state["uiBgColor"] = ui->getBgColorHex();
+    state["uiCoverArt"] = ui->getCoverArt();
+    state["uiLayoutMode"] = ui->getLayoutMode();
     state["uiTabs"] = ui->getTabNames();
     state["uiActiveTab"] = ui->getActiveTabName();
     state["uiBgMode"] = static_cast<int>(ui->getBgMode());
@@ -43,6 +45,8 @@ void UiStateSerializer::deserialize(ProjectManager* pm, const nlohmann::json& js
     if (json.contains("uiHeight")) ui->setHeight(json.value("uiHeight", 375));
     if (json.contains("uiBgImage")) ui->setBgImage(json.value("uiBgImage", std::string{}));
     if (json.contains("uiBgColor")) ui->setBgColorHex(json.value("uiBgColor", std::string{}));
+    if (json.contains("uiCoverArt")) ui->setCoverArt(json.value("uiCoverArt", std::string{}));
+    if (json.contains("uiLayoutMode")) ui->setLayoutMode(json.value("uiLayoutMode", std::string("relative")));
     if (json.contains("uiTabs") && json["uiTabs"].is_array()) {
         std::vector<std::string> tabs;
         for (const auto& t : json["uiTabs"]) if (t.is_string()) tabs.push_back(t.get<std::string>());

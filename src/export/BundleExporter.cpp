@@ -198,8 +198,14 @@ bool BundleExporter::exportToDecentSampler(const ProjectManager* pm, std::string
                 if (!s->filmstripPath.empty()) allRawAssetPaths.insert(s->filmstripPath);
             } else if (comp->type == "UiButton") {
                 const auto* b = static_cast<const UiButton*>(comp.get());
-                if (!b->imagePathOn.empty()) allRawAssetPaths.insert(b->imagePathOn);
-                if (!b->imagePathOff.empty()) allRawAssetPaths.insert(b->imagePathOff);
+                if (!b->mainImage.empty()) allRawAssetPaths.insert(b->mainImage);
+                if (!b->hoverImage.empty()) allRawAssetPaths.insert(b->hoverImage);
+                if (!b->clickImage.empty()) allRawAssetPaths.insert(b->clickImage);
+                for (const auto& st : b->states) {
+                    if (!st.mainImage.empty()) allRawAssetPaths.insert(st.mainImage);
+                    if (!st.hoverImage.empty()) allRawAssetPaths.insert(st.hoverImage);
+                    if (!st.clickImage.empty()) allRawAssetPaths.insert(st.clickImage);
+                }
             } else if (comp->type == "UiImage") {
                 const auto* img = static_cast<const UiImage*>(comp.get());
                 if (!img->imagePath.empty()) allRawAssetPaths.insert(img->imagePath);

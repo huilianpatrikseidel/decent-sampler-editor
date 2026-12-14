@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DecentSampler minVersion="1.13.6">
+  <ui width="812" height="375" bgColor="FF181A1D" bgMode="top_left">
+    <keyboard>
+      <color loNote="36" hiNote="47" color="FF2C5E8A" />
+      <color loNote="48" hiNote="59" color="FF2E7D4F" />
+      <color loNote="60" hiNote="72" color="FFD97724" />
+    </keyboard>
+    <tab name="main">
+      <!-- Structural rectangles & lines -->
+      <rectangle x="10" y="8" width="268" height="200" fillColor="FF23262D" borderColor="FF454B58" borderThickness="1" />
+      <rectangle x="286" y="8" width="250" height="200" fillColor="CC23262D" borderColor="FF454B58" borderThickness="0" />
+      <rectangle x="544" y="8" width="258" height="200" fillColor="FF23262D" borderColor="FF454B58" borderThickness="1" />
+      <line x1="18" y1="32" x2="270" y2="32" lineColor="FFE07A38" lineThickness="2" />
+      <line x1="412" y1="16" x2="412" y2="198" lineColor="FF586070" lineThickness="1" />
+      <line x1="528" y1="198" x2="420" y2="168" lineColor="FF38BDF8" lineThickness="1.5" />
+
+      <!-- Labels: alignments, vertical orientation, dynamic TEXT & VISIBLE targets -->
+      <label x="18" y="12" width="210" height="18" text="KNOBS &amp; SLIDERS" textColor="FFF0F2F5" textSize="12" hAlign="left" vAlign="center" />
+      <label x="294" y="12" width="110" height="18" text="LAYER B ON" textColor="FF4ADE80" textSize="11" hAlign="left" vAlign="center" visible="false" tags="layer_badge" />
+      <label x="552" y="12" width="242" height="18" text="Status: Default" textColor="FFE07A38" textSize="12" hAlign="right" vAlign="center" tags="status_lbl" />
+      <label x="256" y="40" width="16" height="160" text="VERTICAL" textColor="FF9BA3B0" textSize="11" orientation="vertical_up" hAlign="center" vAlign="center" />
+
+      <!-- 1. Default <labeled-knob> (rotary_vertical_drag, non-0..1 range + defaultValue) -->
+      <labeled-knob x="18" y="38" width="66" height="80" label="Cutoff" parameterName="Cutoff" style="rotary_vertical_drag" valueType="float" minValue="60" maxValue="22000" value="4400" defaultValue="4400" textColor="FFF2F4F8" textSize="12" trackForegroundColor="FFE07A38" trackBackgroundColor="FF3A3F4B" mouseDragSensitivity="120">
+        <binding type="effect" level="instrument" position="0" parameter="FX_FILTER_FREQUENCY" translation="linear" translationOutputMin="60" translationOutputMax="22000" />
+      </labeled-knob>
+
+      <!-- 2. Rotary horizontal drag + integer snapMode -->
+      <control x="90" y="38" width="66" height="80" parameterName="Tuning" label="Tuning" showLabel="true" style="rotary_horizontal_drag" valueType="integer" minValue="-12" maxValue="12" value="0" defaultValue="0" snapMode="whole_numbers" defeatSnapWithShift="true" textColor="FFF2F4F8" textSize="12" trackForegroundColor="FF38BDF8" trackBackgroundColor="FF3A3F4B">
+        <binding type="amp" level="instrument" position="0" parameter="GLOBAL_TUNING" translation="linear" translationOutputMin="-12" translationOutputMax="12" />
+      </control>
+
+      <!-- 3. Rotary horizontal_vertical_drag no-label + stop_points -->
+      <control x="166" y="44" width="56" height="56" parameterName="Reverb" showLabel="false" style="rotary_horizontal_vertical_drag" valueType="float" minValue="0" maxValue="1" value="0.25" defaultValue="0.25" snapMode="stop_points" snapStopPoints="0,0.25,0.5,0.75,1" defeatSnapWithShift="true" trackForegroundColor="FFA855F7" trackBackgroundColor="FF3A3F4B">
+        <binding type="effect" level="instrument" position="1" parameter="FX_REVERB_WET_LEVEL" translation="linear" translationOutputMin="0" translationOutputMax="1" />
+      </control>
+
+      <!-- 4. Linear bar & Linear horizontal -->
+      <control x="18" y="128" width="106" height="28" parameterName="Attack" label="Attack" showLabel="true" style="linear_bar" valueType="float" minValue="0.001" maxValue="3.0" value="0.05" defaultValue="0.01" textColor="FFF2F4F8" textSize="11" trackForegroundColor="FFE07A38" trackBackgroundColor="FF14161B">
+        <binding type="amp" level="instrument" position="0" parameter="ENV_ATTACK" translation="linear" translationOutputMin="0.001" translationOutputMax="3.0" />
+      </control>
+      <control x="18" y="166" width="106" height="28" parameterName="Release" label="Release" showLabel="true" style="linear_horizontal" valueType="float" minValue="0.01" maxValue="4.0" value="0.4" defaultValue="0.25" textColor="FFF2F4F8" textSize="11" trackForegroundColor="FF38BDF8" trackBackgroundColor="FF14161B">
+        <binding type="amp" level="instrument" position="0" parameter="ENV_RELEASE" translation="linear" translationOutputMin="0.01" translationOutputMax="4.0" />
+      </control>
+
+      <!-- 5. Vertical linear_bar_vertical & linear_vertical -->
+      <control x="134" y="128" width="24" height="68" parameterName="Sustain" style="linear_bar_vertical" valueType="float" minValue="0" maxValue="1" value="0.8" defaultValue="0.8" trackForegroundColor="FF4ADE80" trackBackgroundColor="FF14161B">
+        <binding type="amp" level="instrument" position="0" parameter="ENV_SUSTAIN" translation="linear" translationOutputMin="0" translationOutputMax="1" />
+      </control>
+      <control x="164" y="128" width="24" height="68" parameterName="Vol" style="linear_vertical" valueType="float" minValue="0" maxValue="1" value="0.7" defaultValue="0.7" trackForegroundColor="FFE07A38" trackBackgroundColor="FF14161B">
+        <binding type="amp" level="instrument" position="0" parameter="AMP_VOLUME" translation="linear" translationOutputMin="0" translationOutputMax="1" />
+      </control>
+
+      <!-- 6. Custom filmstrip knob & fallback custom_skin_horizontal_drag without image -->
+      <control x="198" y="124" width="38" height="38" parameterName="SkinKnob" style="custom_skin_vertical_drag" customSkinImage="Images/knob_strip.png" customSkinNumFrames="31" customSkinImageOrientation="vertical" minValue="0" maxValue="1" value="0.5" defaultValue="0.5" mouseDragSensitivity="100">
+        <binding type="effect" level="instrument" position="0" parameter="FX_FILTER_RESONANCE" translation="linear" translationOutputMin="0.5" translationOutputMax="8.0" />
+      </control>
+      <control x="198" y="166" width="38" height="34" parameterName="NoSkinFallback" style="custom_skin_horizontal_drag" minValue="0" maxValue="1" value="0.5" defaultValue="0.5" trackForegroundColor="FFF59E0B" trackBackgroundColor="FF3A3F4B">
+        <binding type="amp" level="group" position="0" parameter="PAN" translation="linear" translationOutputMin="-1" translationOutputMax="1" />
+      </control>
+
+      <!-- 7. Text Button & Image Multi-State Button (with hover/click images & radio binding) -->
+      <button x="294" y="38" width="110" height="28" style="text" value="0" tags="btn_text" tooltip="Toggle Triangle Layer">
+        <state name="Layer B: OFF">
+          <binding type="general" level="group" position="1" parameter="ENABLED" translation="fixed_value" translationValue="false" />
+          <binding type="control" level="ui" controlTags="layer_badge" parameter="VISIBLE" translation="fixed_value" translationValue="false" />
+        </state>
+        <state name="Layer B: ON">
+          <binding type="general" level="group" position="1" parameter="ENABLED" translation="fixed_value" translationValue="true" />
+          <binding type="control" level="ui" controlTags="layer_badge" parameter="VISIBLE" translation="fixed_value" translationValue="true" />
+        </state>
+      </button>
+
+      <button x="294" y="76" width="110" height="32" style="image" value="0" tags="btn_img" tooltip="Image Button with hover/click states">
+        <state name="Off" mainImage="Images/btn_off.png" hoverImage="Images/btn_hover.png" clickImage="Images/btn_click.png">
+          <binding type="control" level="ui" controlTags="status_lbl" parameter="TEXT" translation="fixed_value" translationValue="Button: OFF" triggerOnLoad="false" />
+        </state>
+        <state name="On" mainImage="Images/btn_on.png" hoverImage="Images/btn_hover.png" clickImage="Images/btn_click.png">
+          <binding type="control" level="ui" controlTags="status_lbl" parameter="TEXT" translation="fixed_value" translationValue="Button: ON" triggerOnLoad="false" />
+        </state>
+      </button>
+
+      <!-- 8. Menu with options updating TEXT, ENABLED, and VALUE -->
+      <menu x="294" y="118" width="110" height="28" requireSelection="true" placeholderText="Choose Mode..." value="1" textColor="FFF2F4F8" backgroundColor="FF14161B" highlightedTextColor="FF121316" highlightedBackgroundColor="FFE07A38" hAlign="left" vAlign="center">
+        <option name="Saw Lead">
+          <binding type="general" level="group" position="0" parameter="ENABLED" translation="fixed_value" translationValue="true" />
+          <binding type="control" level="ui" controlTags="status_lbl" parameter="TEXT" translation="fixed_value" translationValue="Mode: Saw Lead" />
+        </option>
+        <option name="Mute Saw">
+          <binding type="general" level="group" position="0" parameter="ENABLED" translation="fixed_value" translationValue="false" />
+          <binding type="control" level="ui" controlTags="status_lbl" parameter="TEXT" translation="fixed_value" translationValue="Mode: Muted Saw" />
+        </option>
+        <option name="Dual Layer">
+          <binding type="general" level="group" position="0" parameter="ENABLED" translation="fixed_value" translationValue="true" />
+          <binding type="control" level="ui" controlTags="btn_text" parameter="VALUE" translation="fixed_value" translationValue="1" triggerOnLoad="false" />
+          <binding type="control" level="ui" controlTags="status_lbl" parameter="TEXT" translation="fixed_value" translationValue="Mode: Dual Layer" />
+        </option>
+      </menu>
+
+      <!-- 9. Image (aspectRatioMode=preserve) & Animated MultiFrameImage -->
+      <image x="420" y="18" width="108" height="44" path="Images/badge.png" aspectRatioMode="preserve" opacity="0.9" />
+      <multiFrameImage x="450" y="74" width="48" height="48" path="Images/anim_strip.png" numFrames="8" frameRate="12" sourceFormat="horizontal_image_strip" playbackMode="ping_pong_loop" />
+
+      <!-- 10. Real Oscilloscope (fully visible above keyboard!) -->
+      <oscilloscope x="552" y="122" width="242" height="76" backgroundColor="FF0D1114" waveColor="FF4ADE80" lineThickness="1.8" showCenterLine="true" />
+
+      <!-- 11. XY Pad with independent X and Y bindings (fully visible above keyboard!) -->
+      <xyPad x="552" y="34" width="242" height="80" parameterName="XY Filter/Reverb" xValue="0.5" yValue="0.6" markerDiameter="12" bgColor="FF121418" outlineColor="FF454B58" markerFillColor="FFE07A38" markerOutlineColor="FFFFFFFF">
+        <x>
+          <binding type="effect" level="instrument" position="0" parameter="FX_FILTER_FREQUENCY" translation="table" translationTable="0,80;0.5,1800;1,18000" />
+        </x>
+        <y>
+          <binding type="effect" level="instrument" position="1" parameter="FX_REVERB_WET_LEVEL" translation="linear" translationOutputMin="0" translationOutputMax="1" />
+        </y>
+      </xyPad>
+    </tab>
+  </ui>
+
+  <groups>
+    <group name="Saw Osc" enabled="true" tags="saw">
+      <oscillator waveform="saw" />
+    </group>
+    <group name="Tri Osc" enabled="false" tuning="12" tags="tri">
+      <oscillator waveform="triangle" />
+    </group>
+  </groups>
+
+  <effects>
+    <effect type="lowpass" frequency="4400" resonance="1.0" />
+    <effect type="reverb" wetLevel="0.25" roomSize="0.5" damping="0.5" />
+  </effects>
+</DecentSampler>

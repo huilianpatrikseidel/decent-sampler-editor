@@ -176,7 +176,7 @@ SamplingWorkspaceView::SamplingWorkspaceView(guik::ApplicationContext& app,
     toolbar->setGap(guik::SpacingToken::Xs);
 
     m_groupTypeBadge = toolbar->emplaceChild<guik::Container>(&m_app);
-    m_groupTypeBadge->setCornerRadius(11.0f);
+    m_groupTypeBadge->setShapeRadius(guik::ShapeRadius::Pill);
     m_groupTypeBadge->style().width = 62.0f;
     m_groupTypeBadge->style().height = 24.0f;
     m_groupTypeBadge->style().align_items = guik::AlignItems::Center;

@@ -5,6 +5,7 @@
 
 #include "commands/UiCommands.h"
 #include "common/I18n.h"
+#include "core/LivePreviewEngine.h"
 #include "core/ProjectManager.h"
 #include "core/models/UiComponents.h"
 
@@ -33,7 +34,29 @@ UiDesignerWorkspaceView::UiDesignerWorkspaceView(guik::ApplicationContext& app,
     m_modeSeg->style().flex_shrink = 0.0f;
     m_modeSeg->setSelectedIndex(0, false);
     m_modeSeg->onSelectionChanged.connect([this](size_t idx) {
-        if (m_canvas) m_canvas->setLiveMode(idx == 1);
+        const bool live = (idx == 1);
+        if (auto* eng = m_ctrl.livePreviewEngine()) {
+            if (live) {
+                eng->enter();
+            } else {
+                eng->exit();
+            }
+        }
+        if (m_canvas) m_canvas->setLiveMode(live);
+        updateApplyDefaultsButton();
+    });
+
+    m_applyDefaultsBtn = toolbar->emplaceChild<guik::Button>("Apply Defaults", guik::ButtonVariant::Secondary, &m_app);
+    m_applyDefaultsBtn->style().flex_shrink = 0.0f;
+    m_applyDefaultsBtn->setTooltipText("Commit adjusted Live Preview control values into project defaults");
+    m_applyDefaultsBtn->setVisible(false);
+    m_applyDefaultsBtn->setEnabled(false);
+    m_applyDefaultsBtn->onClick.connect([this]() {
+        if (auto* eng = m_ctrl.livePreviewEngine()) {
+            eng->applyToProject();
+        }
+        updateApplyDefaultsButton();
+        refreshCanvas();
     });
 
     m_tabCombo = toolbar->emplaceChild<guik::DropdownList>(&m_app);
@@ -85,7 +108,7 @@ UiDesignerWorkspaceView::UiDesignerWorkspaceView(guik::ApplicationContext& app,
     m_zoomResetBtn->style().flex_shrink = 0.0f;
     m_zoomResetBtn->onClick.connect([this]() {
         if (!m_canvas) return;
-        m_canvas->setZoom(1.0f);
+        m_canvas->resetView();
         updateZoomLabel();
     });
 
@@ -94,6 +117,14 @@ UiDesignerWorkspaceView::UiDesignerWorkspaceView(guik::ApplicationContext& app,
     m_zoomInBtn->onClick.connect([this]() {
         if (!m_canvas) return;
         m_canvas->setZoom(m_canvas->zoom() + 0.15f);
+        updateZoomLabel();
+    });
+
+    m_zoomFitBtn = toolbar->emplaceChild<guik::Button>("Fit", guik::ButtonVariant::Ghost, &m_app);
+    m_zoomFitBtn->style().flex_shrink = 0.0f;
+    m_zoomFitBtn->onClick.connect([this]() {
+        if (!m_canvas) return;
+        m_canvas->fitToViewport();
         updateZoomLabel();
     });
 
@@ -109,6 +140,7 @@ UiDesignerWorkspaceView::UiDesignerWorkspaceView(guik::ApplicationContext& app,
     m_sizeLabel->style().flex_shrink = 0.0f;
 
     m_canvas = m_root->emplaceChild<DsNativeCanvas>(m_app, m_ctrl, m_selection);
+    m_canvas->setOnZoomChanged([this](float) { updateZoomLabel(); });
 
     auto* pm = m_ctrl.getProjectManager();
     m_connections.push_back(ds::connectScoped(pm->onProjectLoaded, [this]() { refreshCanvas(); }));
@@ -120,12 +152,26 @@ UiDesignerWorkspaceView::UiDesignerWorkspaceView(guik::ApplicationContext& app,
     m_connections.push_back(ds::connectScoped(m_selection.onSelectionChanged, [this]() {
         if (m_canvas) m_canvas->markVisualDirty();
     }));
+    if (auto* eng = m_ctrl.livePreviewEngine()) {
+        m_connections.push_back(ds::connectScoped(eng->onStateChanged, [this]() {
+            updateApplyDefaultsButton();
+            if (m_canvas) m_canvas->markVisualDirty();
+        }));
+    }
 
     refreshCanvas();
 }
 
 UiDesignerWorkspaceView::~UiDesignerWorkspaceView() {
     m_alive->store(false, std::memory_order_release);
+}
+
+void UiDesignerWorkspaceView::updateApplyDefaultsButton() {
+    if (!m_applyDefaultsBtn) return;
+    const auto* eng = m_ctrl.livePreviewEngine();
+    const bool show = eng && eng->isActive() && eng->isDirtyFromProject();
+    m_applyDefaultsBtn->setVisible(show);
+    m_applyDefaultsBtn->setEnabled(show);
 }
 
 void UiDesignerWorkspaceView::updateZoomLabel() {
@@ -143,20 +189,25 @@ void UiDesignerWorkspaceView::addComponentByType(const std::string& type) {
         auto k = std::make_unique<UiKnob>();
         k->name = "Knob";
         k->width = 64.0;
-        k->height = 68.0;
+        k->height = 80.0;
         comp = std::move(k);
     } else if (type == "UiSlider") {
         auto s = std::make_unique<UiSlider>();
         s->name = "Slider";
-        s->width = 36.0;
-        s->height = 120.0;
-        s->isVertical = true;
+        s->width = 28.0;
+        s->height = 76.0;
+        s->style = "linear_vertical";
         comp = std::move(s);
     } else if (type == "UiButton") {
         auto b = std::make_unique<UiButton>();
         b->name = "Button";
-        b->width = 92.0;
-        b->height = 30.0;
+        b->width = 110.0;
+        b->height = 28.0;
+        UiControlState s0;
+        s0.name = "Off";
+        UiControlState s1;
+        s1.name = "On";
+        b->states = {std::move(s0), std::move(s1)};
         comp = std::move(b);
     } else if (type == "UiLabel") {
         auto l = std::make_unique<UiLabel>();
@@ -168,22 +219,16 @@ void UiDesignerWorkspaceView::addComponentByType(const std::string& type) {
     } else if (type == "UiMenu") {
         auto m = std::make_unique<UiMenu>();
         m->name = "Menu";
-        m->options = {"Option A", "Option B"};
-        m->width = 140.0;
+        m->optionItems = {UiMenuOption{"Option A"}, UiMenuOption{"Option B"}};
+        m->width = 120.0;
         m->height = 28.0;
         comp = std::move(m);
     } else if (type == "UiXYPad") {
         auto xy = std::make_unique<UiXYPad>();
         xy->name = "XY Pad";
-        xy->width = 110.0;
-        xy->height = 110.0;
+        xy->width = 120.0;
+        xy->height = 100.0;
         comp = std::move(xy);
-    } else if (type == "UiKeyboard") {
-        auto kb = std::make_unique<UiKeyboard>();
-        kb->name = "Keyboard";
-        kb->width = 320.0;
-        kb->height = 56.0;
-        comp = std::move(kb);
     } else if (type == "UiImage") {
         auto img = std::make_unique<UiImage>();
         img->name = "Image";
@@ -193,8 +238,8 @@ void UiDesignerWorkspaceView::addComponentByType(const std::string& type) {
     } else if (type == "UiMultiFrameImage") {
         auto mf = std::make_unique<UiMultiFrameImage>();
         mf->name = "Multi-Image";
-        mf->width = 72.0;
-        mf->height = 72.0;
+        mf->width = 64.0;
+        mf->height = 64.0;
         comp = std::move(mf);
     } else if (type == "UiShape") {
         auto sh = std::make_unique<UiShape>();
@@ -205,21 +250,23 @@ void UiDesignerWorkspaceView::addComponentByType(const std::string& type) {
     } else if (type == "UiLine") {
         auto ln = std::make_unique<UiLine>();
         ln->name = "Line";
-        ln->width = 140.0;
-        ln->height = 2.0;
+        ln->x1 = 0.0;
+        ln->y1 = 0.0;
+        ln->x2 = 140.0;
+        ln->y2 = 0.0;
+        ln->syncBoundsFromEndpoints();
         comp = std::move(ln);
     } else if (type == "UiOscilloscope") {
         auto osc = std::make_unique<UiOscilloscope>();
         osc->name = "Scope";
-        osc->width = 160.0;
+        osc->width = 180.0;
         osc->height = 60.0;
         comp = std::move(osc);
     }
 
     if (!comp) return;
     const int offset = (m_insertStagger++ % 6) * 20;
-    comp->x = 40.0 + static_cast<double>(offset);
-    comp->y = 40.0 + static_cast<double>(offset);
+    comp->setPosition(40.0 + static_cast<double>(offset), 40.0 + static_cast<double>(offset));
     comp->zIndex = static_cast<int>(pm->getAllUiComponents().size()) + 1;
 
     const ds::Uuid newId = comp->id;

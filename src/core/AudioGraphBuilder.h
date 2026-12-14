@@ -27,6 +27,7 @@ struct RenderZone {
     int filterType = 0;
 
     bool legatoEnabled = false;
+    bool groupEnabled = true;
     float glideTime = 0.0f;
     ds::Uuid groupId;
     int paramBlockIndex = -1;

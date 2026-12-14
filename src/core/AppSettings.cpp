@@ -43,6 +43,10 @@ void AppSettings::loadLocked() {
         m_theme = ds::toLowerAscii(doc["appearance"].value("theme", std::string("dark")));
         m_language = doc["appearance"].value("language", std::string("system"));
     }
+    if (doc.contains("updates") && doc["updates"].is_object()) {
+        m_autoCheckUpdates = doc["updates"].value("autoCheck", true);
+        m_skippedUpdateVersion = doc["updates"].value("skippedVersion", std::string{});
+    }
 }
 
 void AppSettings::saveLocked() const {
@@ -58,6 +62,10 @@ void AppSettings::saveLocked() const {
         {"appearance", {
             {"theme", m_theme},
             {"language", m_language}
+        }},
+        {"updates", {
+            {"autoCheck", m_autoCheckUpdates},
+            {"skippedVersion", m_skippedUpdateVersion}
         }}
     };
     ds::writeFileText(settingsFilePath(), doc.dump(2));
@@ -126,5 +134,27 @@ std::string AppSettings::language() const {
 void AppSettings::setLanguage(std::string_view lang) {
     std::lock_guard lock(m_mutex);
     m_language = std::string(lang);
+    saveLocked();
+}
+
+bool AppSettings::autoCheckUpdates() const {
+    std::lock_guard lock(m_mutex);
+    return m_autoCheckUpdates;
+}
+
+void AppSettings::setAutoCheckUpdates(bool enabled) {
+    std::lock_guard lock(m_mutex);
+    m_autoCheckUpdates = enabled;
+    saveLocked();
+}
+
+std::string AppSettings::skippedUpdateVersion() const {
+    std::lock_guard lock(m_mutex);
+    return m_skippedUpdateVersion;
+}
+
+void AppSettings::setSkippedUpdateVersion(std::string_view version) {
+    std::lock_guard lock(m_mutex);
+    m_skippedUpdateVersion = std::string(version);
     saveLocked();
 }

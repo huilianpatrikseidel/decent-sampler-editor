@@ -35,9 +35,14 @@ if ($Clean -and (Test-Path $BuildDir)) {
 $ConfigArgs = @("--preset", $Preset)
 
 # Reuse pre-fetched guik-deps cache if present (saves ~30s and works offline!)
-$DepsCache = Join-Path $env:USERPROFILE ".local\guik-deps"
-if (Test-Path $DepsCache) {
-    $DepsCacheFwd = $DepsCache -replace '\\', '/'
+$WorkspaceDeps = Join-Path (Split-Path -Parent $RepoRoot) ".guik-deps"
+$UserDeps = Join-Path $env:USERPROFILE ".local\guik-deps"
+if (Test-Path (Join-Path $WorkspaceDeps "sdl3-src")) {
+    $ConfigArgs += "-DGUIK_DEPS_DIR=$($WorkspaceDeps -replace '\\', '/')"
+    $ConfigArgs += "-DFETCHCONTENT_BASE_DIR=$($WorkspaceDeps -replace '\\', '/')"
+} elseif (Test-Path $UserDeps) {
+    $DepsCacheFwd = $UserDeps -replace '\\', '/'
+    $ConfigArgs += "-DGUIK_DEPS_DIR=$DepsCacheFwd"
     $ConfigArgs += "-DFETCHCONTENT_BASE_DIR=$DepsCacheFwd"
 }
 

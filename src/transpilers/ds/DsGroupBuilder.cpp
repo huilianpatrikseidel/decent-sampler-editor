@@ -139,6 +139,7 @@ void DsGroupBuilder::buildGroups(DsNode* rootGroups, const ProjectManager* pm, b
             if (!combinedTags.empty()) groupNode->setAttribute("tags", ds::join(combinedTags, ","));
 
             groupNode->setAttribute("name", groupName);
+            if (sg->bypassed) groupNode->setAttribute("enabled", "false");
             setVolumeDb(groupNode, effVolume);
             groupNode->setAttribute("pan", effPan);
             groupNode->setAttribute("tuning", effTuning);

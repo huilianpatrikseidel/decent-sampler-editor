@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleExecutable</key>
+  <string>DecentSamplerEditor</string>
+  <key>CFBundleIconFile</key>
+  <string>DecentSamplerEditor.icns</string>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.huilianpatrikseidel.DecentSamplerEditor</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>Decent Sampler Editor</string>
+  <key>CFBundleDisplayName</key>
+  <string>Decent Sampler Editor</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@DSE_SHORT_VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@DSE_FULL_VERSION@</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>12.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Decent Sampler Instrument</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>dspreset</string>
+        <string>dslibrary</string>
+        <string>sfz</string>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>

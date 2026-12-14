@@ -10,8 +10,7 @@ std::string executablePath();
 /// Directory containing the running executable (UTF-8, forward slashes).
 std::string executableDir();
 
-/// Persistent application data directory matching legacy Qt QStandardPaths::AppDataLocation
-/// ("Decent Sampler & SFZ IDE"), preserving existing Databases/Libraries/libraries.db.
+/// Persistent application data directory ("Decent Sampler Editor").
 std::string appDataDir();
 
 /// Persistent config directory (same root as appDataDir, holding settings.json).

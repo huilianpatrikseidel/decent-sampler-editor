@@ -42,7 +42,8 @@ struct GlobalMacro {
 enum class BgMode {
     Stretch,
     Center,
-    Absolute
+    Absolute,
+    TopLeft
 };
 
 struct MidiBinding {
@@ -124,6 +125,12 @@ public:
     [[nodiscard]] const std::string& getBgColorHex() const noexcept { return m_bgColorHex; }
     void setBgColorHex(const std::string& hex);
 
+    [[nodiscard]] const std::string& getCoverArt() const noexcept { return m_coverArt; }
+    void setCoverArt(const std::string& path);
+
+    [[nodiscard]] const std::string& getLayoutMode() const noexcept { return m_layoutMode; }
+    void setLayoutMode(const std::string& mode);
+
     [[nodiscard]] const std::vector<std::string>& getTabNames() const noexcept { return m_tabNames; }
     void setTabNames(std::vector<std::string> tabs);
     [[nodiscard]] const std::string& getActiveTabName() const noexcept { return m_activeTabName; }
@@ -143,9 +150,11 @@ private:
     int m_height = 375;
     std::string m_bgImage;
     std::string m_bgColorHex;
+    std::string m_coverArt;
+    std::string m_layoutMode = "relative";
     std::vector<std::string> m_tabNames = {"main"};
     std::string m_activeTabName = "main";
-    BgMode m_bgMode = BgMode::Stretch;
+    BgMode m_bgMode = BgMode::TopLeft;
     double m_viewportX = 0.0;
     double m_viewportY = 0.0;
     double m_viewportZoom = 1.0;

@@ -4,12 +4,16 @@
 #include <cstring>
 
 #include "AppSettings.h"
+#include "DecibelUtils.h"
+#include "LivePreviewEngine.h"
 
 ApplicationController::ApplicationController(ds::IUiDispatcher* dispatcher)
     : m_dispatcher(dispatcher) {
     m_vstPluginManager = std::make_unique<VstPluginManager>(&m_projectManager, &m_audioEngine);
     m_playbackSequencer = std::make_unique<PlaybackSequencer>(&m_audioEngine, m_dispatcher);
     m_audioAnalyzer = std::make_unique<AudioAnalyzer>(m_dispatcher);
+    m_livePreviewEngine = std::make_shared<LivePreviewEngine>(
+        &m_projectManager, &m_audioEngine, m_vstPluginManager.get(), [this]() { updateLfos(); });
 }
 
 ApplicationController::~ApplicationController() {
@@ -123,6 +127,14 @@ void ApplicationController::setupConnections() {
     m_projectManager.onProjectLoaded.connect([this, onGraphChanged]() {
         onGraphChanged();
         updateLfos();
+        if (m_livePreviewEngine && m_livePreviewEngine->isActive()) {
+            m_livePreviewEngine->enter();
+        } else {
+            AudioMessage volMsg{};
+            volMsg.type = AudioCommandType::SetMasterVolume;
+            volMsg.value = DecibelUtils::dbToLinear(m_projectManager.getAudioState()->getGlobalVolume());
+            m_audioEngine.pushCommand(volMsg);
+        }
     });
     m_projectManager.getAudioState()->onGlobalLfoChanged.connect([this]() { updateLfos(); });
     m_projectManager.getAudioState()->onMasterEffectsChanged.connect([this]() {
@@ -159,6 +171,11 @@ void ApplicationController::playNote(int midiNote, int velocity) {
     if (!zones) return;
 
     for (const auto& z : *zones) {
+        const bool groupActive = m_livePreviewEngine
+            ? m_livePreviewEngine->isGroupEnabled(z.groupId, z.groupEnabled)
+            : z.groupEnabled;
+        if (!groupActive) continue;
+
         if (midiNote >= z.loNote && midiNote <= z.hiNote &&
             velocity >= z.loVel && velocity <= z.hiVel) {
             AudioMessage msg{};
@@ -205,6 +222,10 @@ void ApplicationController::playNote(int midiNote, int velocity) {
                 msg.routings[i] = z.routings[i];
             }
 
+            if (m_livePreviewEngine) {
+                m_livePreviewEngine->applyPlaybackOverrides(z, msg);
+            }
+
             m_audioEngine.pushCommand(msg);
         }
     }
@@ -212,11 +233,19 @@ void ApplicationController::playNote(int midiNote, int velocity) {
 
 void ApplicationController::updateLfos() {
     auto sendLfoMsg = [this](const LFO& lfo, int idx) {
+        double effFreq = lfo.frequency;
+        double effAmount = (lfo.amount > 0.0) ? lfo.amount : 1.0;
+        bool effEnabled = lfo.enabled;
+        if (m_livePreviewEngine) {
+            m_livePreviewEngine->resolveEffectiveLfo(
+                static_cast<size_t>(idx - 1), lfo, effFreq, effAmount, effEnabled);
+        }
+
         AudioMessage msg{};
         msg.type = AudioCommandType::SetLFO;
         msg.lfoIndex = idx;
-        msg.lfoFreq = static_cast<float>(lfo.frequency);
-        msg.lfoAmount = 1.0f;
+        msg.lfoFreq = static_cast<float>(effFreq);
+        msg.lfoAmount = effEnabled ? static_cast<float>(effAmount) : 0.0f;
 
         if (lfo.shape == "sine") msg.lfoShape = 0;
         else if (lfo.shape == "triangle") msg.lfoShape = 1;

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Decent Sampler Editor
+GenericName=Sampled Instrument Editor
+Comment=Sampled instrument editor for Decent Sampler
+Comment[pt_BR]=Editor de instrumentos sampleados para Decent Sampler
+Exec=DecentSamplerEditor %F
+Icon=io.github.huilianpatrikseidel.DecentSamplerEditor
+Terminal=false
+Categories=AudioVideo;Audio;Music;Midi;
+MimeType=application/xml;application/zip;
+StartupWMClass=decent sampler editor
+Keywords=sampler;decent sampler;dspreset;dslibrary;sfz;audio;midi;vst3;

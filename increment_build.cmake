@@ -35,7 +35,7 @@ set(DLL_TARGETS
 
 foreach(TARGET_NAME IN LISTS DLL_TARGETS)
     set(DLL_PRODUCT_NAME "Decent Sampler Editor")
-    set(DLL_COPYRIGHT "Copyright (C) 2026")
+    set(DLL_COPYRIGHT "Copyright (C) 2026 Huilian Patrik Seidel")
     set(DLL_BASENAME "${TARGET_NAME}")
     string(REGEX REPLACE "Lib$" "" COMPONENT_NAME "${TARGET_NAME}")
     set(DLL_FILE_DESCRIPTION "DS ${COMPONENT_NAME} Component")
