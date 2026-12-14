@@ -50,9 +50,7 @@ Channel indices come from `MixerTopology`, which both `VstPluginManager` and
 independently would route voices through the wrong chain.
 
 Buffers for all `MAX_CHANNELS` channels are allocated in `initialize`. The old
-buffers are swapped without locking, and the delay before disposing them is timing-based
-rather than proven — recorded in
-[../04-planning/technical-debt.md](../04-planning/technical-debt.md).
+buffers are swapped without locking, and the delay before disposing them is timing-based.
 
 ## Modulation
 

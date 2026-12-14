@@ -40,8 +40,6 @@ not exposed from `<cmath>` without `_USE_MATH_DEFINES`.
 
 The workflow triggers on pushes and pull requests targeting `main` or `master` (pushing a feature branch without a PR does **not** start a run).
 
-Current state and open failures: [../04-planning/backlog.md](../04-planning/backlog.md).
-
 ## Sanitizers
 
 Opt-in ASan/UBSan through CMake options, off by default:

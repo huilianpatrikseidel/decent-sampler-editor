@@ -87,7 +87,7 @@ A virtual keyboard plays the current instrument in real time, and any connected 
 The virtual keyboard is embedded directly at the bottom of the Mapping Grid (60px height) and at the bottom of the UI Designer canvas (75px height).
 
 > [!NOTE]
-> Insert effects placed on group or bus channels are processed during export, but during live auditioning only the master effect chain is applied. See [../04-planning/per-bus-fx-plan.md](../04-planning/per-bus-fx-plan.md).
+> Insert effects placed on group or bus channels are processed during export, but during live auditioning only the master effect chain is applied.
 
 ---
 

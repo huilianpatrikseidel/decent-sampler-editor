@@ -73,7 +73,6 @@ On MinGW/Clang, `WINDOWS_EXPORT_ALL_SYMBOLS` stops auto-exporting once any symbo
 ## Documentation
 
 - Architecture overview: [docs/02-architecture/overview.md](docs/02-architecture/overview.md)
-- Technical debt & trade-offs: [docs/04-planning/technical-debt.md](docs/04-planning/technical-debt.md)
 - `.dspreset` format reference: [docs/03-decent-sampler-reference/](docs/03-decent-sampler-reference/)
 
 *Last verified: 2026-11-29*

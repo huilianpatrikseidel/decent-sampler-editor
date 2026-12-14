@@ -55,7 +55,7 @@ RestartApplications=yes
 
 ; Icons
 UninstallDisplayIcon={app}\DecentSamplerEditor.exe
-SetupIconFile=..\app-icon.ico
+SetupIconFile=..\assets\icons\app-icon.ico
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"

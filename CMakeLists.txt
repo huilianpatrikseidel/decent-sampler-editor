@@ -53,7 +53,6 @@ set(GUIK_BUILD_SHARED ${DSE_BUILD_SHARED} CACHE BOOL "" FORCE)
 set(GUIK_BUILD_MUSIC_WIDGETS ON CACHE BOOL "" FORCE)
 set(GUIK_BUILD_SHOWCASE OFF CACHE BOOL "" FORCE)
 set(GUIK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(GUIK_BUILD_SPIKES OFF CACHE BOOL "" FORCE)
 add_subdirectory("${DSE_GUIK_DIR}" "${CMAKE_BINARY_DIR}/_deps/guik" EXCLUDE_FROM_ALL)
 
 # Helper for clean MinGW/MSVC DLL exports + strict warning policy
@@ -610,7 +609,7 @@ add_executable(DecentSamplerEditor ${DSE_EXE_SOURCES})
 guik_add_win32_version_resource(DecentSamplerEditor
     PRODUCT_NAME "Decent Sampler Editor"
     DESCRIPTION "Decent Sampler Editor"
-    ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/app-icon.ico"
+    ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app-icon.ico"
     VERSION_BUILD "${BUILD_NUMBER}"
 )
 target_compile_definitions(DecentSamplerEditor PRIVATE DSE_APP_VERSION="${PROJECT_VERSION}.${BUILD_NUMBER}")

@@ -21,7 +21,6 @@ pitch shifter, wave folder, wave shaper, stereo simulator, bit crusher and equal
 
 **Insert effects are not audible during audition yet.** Only the master chain is applied
 by the built-in engine. They are part of the project and reach the exported instrument.
-See [../04-planning/per-bus-fx-plan.md](../04-planning/per-bus-fx-plan.md).
 
 Effects can be reordered by dragging vertically within a rack and can also be moved across channels by dragging an effect slot onto a different channel's rack (using `application/x-sampler-fx` drag and drop).
 
@@ -45,7 +44,6 @@ Buses are created in the **Node Map** tab by right-clicking the canvas and choos
 ## Master
 
 The master strip carries the instrument-wide chain. Its fader currently drives the
-audition output but is **not saved with the project** — recorded in
-[../04-planning/technical-debt.md](../04-planning/technical-debt.md).
+audition output but is **not saved with the project**.
 
 *Last verified: 2026-08-18*
