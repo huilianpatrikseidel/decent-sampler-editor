@@ -23,6 +23,7 @@ cleanup:
 modules:
   - name: decent-sampler-editor
     buildsystem: cmake-ninja
+    builddir: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DDSE_BUILD_TESTS=OFF

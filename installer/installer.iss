@@ -78,6 +78,7 @@ Source: "assets\fonts\Jost-Medium.ttf"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "assets\fonts\Jost-SemiBold.ttf"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "assets\fonts\Jost-Bold.ttf"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "assets\fonts\SpaceMono-Regular.ttf"; DestDir: "{tmp}"; Flags: dontcopy
+Source: "assets\app_icon_modal_48.bmp"; DestDir: "{tmp}"; Flags: dontcopy
 
 [Icons]
 Name: "{group}\Decent Sampler Editor"; Filename: "{app}\DecentSamplerEditor.exe"

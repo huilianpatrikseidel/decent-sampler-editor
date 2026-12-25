@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <clipPath id="dse-clip">
+      <rect x="20" y="20" width="472" height="472" rx="108"/>
+    </clipPath>
+
+    <linearGradient id="dse-base" x1="20" y1="20" x2="492" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1C1715"/>
+      <stop offset="48%" stop-color="#101116"/>
+      <stop offset="100%" stop-color="#0A0B0F"/>
+    </linearGradient>
+
+    <linearGradient id="dse-silk-1" x1="170" y1="10" x2="490" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9A3C" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#FF6600" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#C8284B" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <linearGradient id="dse-silk-2" x1="490" y1="20" x2="180" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFB85C" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#FF6600" stop-opacity="0.56"/>
+      <stop offset="100%" stop-color="#D93848" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <linearGradient id="dse-ridge" x1="250" y1="20" x2="360" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD4A3" stop-opacity="0"/>
+      <stop offset="18%" stop-color="#FFD4A3" stop-opacity="0.88"/>
+      <stop offset="56%" stop-color="#FF6600" stop-opacity="0.65"/>
+      <stop offset="92%" stop-color="#E12D6A" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="dse-ridge-2" x1="350" y1="10" x2="500" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC58F" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#FFC58F" stop-opacity="0.65"/>
+      <stop offset="72%" stop-color="#FF6600" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#D93848" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="dse-rim" x1="470" y1="24" x2="44" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF944D" stop-opacity="0.88"/>
+      <stop offset="35%" stop-color="#FF6600" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#FF6600" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <linearGradient id="dse-top-sheen" x1="256" y1="20" x2="256" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="dse-text" x1="256" y1="140" x2="256" y2="355" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F7EAE1"/>
+    </linearGradient>
+
+    <filter id="dse-bloom" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+    <filter id="dse-wave-soft" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="dse-ridge-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="dse-text-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#070508" flood-opacity="0.62"/>
+    </filter>
+  </defs>
+
+  <!-- Base Dark Studio squircle -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#dse-base)"/>
+
+  <!-- Procedural SilkRibbons backdrop (matching Gauderio UI Kit) -->
+  <g clip-path="url(#dse-clip)">
+    <ellipse cx="404" cy="116" rx="185" ry="155" fill="#FF6600" fill-opacity="0.34" filter="url(#dse-bloom)"/>
+    <ellipse cx="426" cy="245" rx="150" ry="135" fill="#FF8C3B" fill-opacity="0.20" filter="url(#dse-bloom)"/>
+    <ellipse cx="348" cy="366" rx="145" ry="110" fill="#D93848" fill-opacity="0.14" filter="url(#dse-bloom)"/>
+
+    <!-- Layered organic silk folds (flowing cleanly edge-to-edge) -->
+    <path d="M188 0 C252 84 222 170 296 238 C368 304 320 388 394 512 L520 512 L520 0 Z"
+          fill="url(#dse-silk-1)" opacity="0.68" filter="url(#dse-wave-soft)"/>
+    <path d="M262 0 C328 74 374 126 334 214 C294 300 226 346 274 512 L520 512 L520 0 Z"
+          fill="url(#dse-silk-2)" opacity="0.74"/>
+    <path d="M366 0 C330 94 402 154 358 240 C316 324 376 410 520 468 L520 0 Z"
+          fill="url(#dse-silk-1)" opacity="0.62"/>
+
+    <!-- Specular luminous silk ridges (continuous off-canvas with faded ends) -->
+    <path d="M262 0 C328 74 374 126 334 214 C294 300 226 346 274 512"
+          stroke="url(#dse-ridge)" stroke-width="4.5" filter="url(#dse-ridge-glow)" opacity="0.88"/>
+    <path d="M262 0 C328 74 374 126 334 214 C294 300 226 346 274 512"
+          stroke="url(#dse-ridge)" stroke-width="1.6" opacity="0.88"/>
+    <path d="M366 0 C330 94 402 154 358 240 C316 324 376 410 520 468"
+          stroke="url(#dse-ridge-2)" stroke-width="1.6"/>
+
+    <!-- Subtle top glass highlight -->
+    <rect x="20" y="20" width="472" height="120" fill="url(#dse-top-sheen)"/>
+  </g>
+
+  <!-- Crisp studio bezel rim -->
+  <rect x="21.5" y="21.5" width="469" height="469" rx="106.5" stroke="url(#dse-rim)" stroke-width="3"/>
+  <rect x="24" y="24" width="464" height="464" rx="104" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+
+  <!-- Exact Jost-SemiBold 'ds' monogram (FreeType + HarfBuzz vector outlines) -->
+  <g filter="url(#dse-text-shadow)">
+    <path fill="url(#dse-text)" fill-rule="nonzero" d="M230.33 118.28 L230.33 332.00 L265.95 332.00 L265.95 118.28 L230.33 118.28 Z M126.75 268.98 Q126.75 289.80 135.25 304.60 Q143.74 319.40 157.72 327.07 Q171.69 334.74 187.31 334.74 Q203.20 334.74 215.26 326.79 Q227.59 318.85 234.44 304.05 Q241.56 289.26 241.56 268.98 Q241.56 248.43 234.44 233.91 Q227.59 219.11 215.26 211.17 Q203.20 203.22 187.31 203.22 Q171.69 203.22 157.72 210.89 Q143.74 218.56 135.25 233.36 Q126.75 247.88 126.75 268.98 Z M163.47 268.98 Q163.47 257.75 168.13 249.53 Q172.79 241.31 180.73 236.92 Q188.68 232.54 197.72 232.54 Q205.67 232.54 213.06 236.92 Q220.74 241.03 225.39 249.25 Q230.33 257.47 230.33 268.98 Q230.33 280.49 225.39 288.71 Q220.74 296.93 213.06 301.31 Q205.67 305.42 197.72 305.42 Q188.68 305.42 180.73 301.04 Q172.79 296.65 168.13 288.43 Q163.47 280.21 163.47 268.98 Z M299.65 288.43 L282.39 310.63 Q289.51 317.48 298.28 323.51 Q307.32 329.26 318.28 332.82 Q329.51 336.38 342.94 336.38 Q364.59 336.38 376.92 325.97 Q389.25 315.29 389.25 296.38 Q389.25 284.87 384.04 277.75 Q378.83 270.62 370.07 265.97 Q361.57 261.03 351.43 257.20 Q343.21 253.64 336.64 251.17 Q330.34 248.70 326.77 245.69 Q323.49 242.40 323.49 238.29 Q323.49 233.63 326.77 231.44 Q330.34 228.98 336.36 228.98 Q345.41 228.98 354.72 233.63 Q364.31 238.29 371.16 245.69 L386.78 223.77 Q380.75 217.74 372.81 213.36 Q364.86 208.70 355.54 205.96 Q346.23 203.22 335.54 203.22 Q322.94 203.22 312.53 207.33 Q302.39 211.17 296.36 219.11 Q290.33 226.78 290.33 238.02 Q290.33 249.80 295.54 257.47 Q301.02 264.87 309.24 269.53 Q317.46 273.91 326.23 277.20 Q335.54 280.21 341.57 282.95 Q347.60 285.69 350.61 289.26 Q353.90 292.54 353.90 297.48 Q353.90 302.96 350.06 306.24 Q346.23 309.26 339.10 309.26 Q333.62 309.26 327.32 307.07 Q321.29 304.87 314.44 300.49 Q307.59 295.83 299.65 288.43 Z"/>
+  </g>
+</svg>

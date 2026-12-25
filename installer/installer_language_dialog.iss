@@ -96,11 +96,25 @@ begin
     else
       MForm.Caption := 'Select Language';
 
+    // App Icon in Modal Header
+    try
+      ExtractTemporaryFile('app_icon_modal_48.bmp');
+      IconPath := ExpandConstant('{tmp}\app_icon_modal_48.bmp');
+      if FileExists(IconPath) then
+      begin
+        ModalIconImg := TBitmapImage.Create(MForm);
+        ModalIconImg.Parent := CardPanel;
+        ModalIconImg.SetBounds(ScaleX(28), ScaleY(22), ScaleX(48), ScaleY(48));
+        ModalIconImg.Bitmap.LoadFromFile(IconPath);
+      end;
+    except
+    end;
+
     // Title
     TitleLbl := TLabel.Create(MForm);
     LangTitleLbl := TitleLbl;
     TitleLbl.Parent := CardPanel;
-    TitleLbl.SetBounds(ScaleX(28), ScaleY(22), ModalWidth - ScaleX(56), ScaleY(26));
+    TitleLbl.SetBounds(ScaleX(88), ScaleY(22), ModalWidth - ScaleX(116), ScaleY(26));
     if IsSysPT then
       TitleLbl.Caption := 'Selecionar Idioma'
     else
@@ -115,7 +129,7 @@ begin
     SubLbl := TLabel.Create(MForm);
     LangSubLbl := SubLbl;
     SubLbl.Parent := CardPanel;
-    SubLbl.SetBounds(ScaleX(28), ScaleY(50), ModalWidth - ScaleX(56), ScaleY(20));
+    SubLbl.SetBounds(ScaleX(88), ScaleY(50), ModalWidth - ScaleX(116), ScaleY(20));
     if IsSysPT then
       SubLbl.Caption := 'Escolha o idioma de sua preferência para a instalação:'
     else
