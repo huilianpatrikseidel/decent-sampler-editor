@@ -1,15 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
 
-# Read persistent build number
-set(BUILD_NUMBER_FILE "${CMAKE_CURRENT_SOURCE_DIR}/build_number.txt")
-if(EXISTS "${BUILD_NUMBER_FILE}")
-    file(READ "${BUILD_NUMBER_FILE}" BUILD_NUMBER)
-    string(STRIP "${BUILD_NUMBER}" BUILD_NUMBER)
-else()
-    set(BUILD_NUMBER "1")
-    file(WRITE "${BUILD_NUMBER_FILE}" "1")
-endif()
-
 project(DecentSamplerEditor VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -55,6 +45,14 @@ set(GUIK_BUILD_SHOWCASE OFF CACHE BOOL "" FORCE)
 set(GUIK_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory("${DSE_GUIK_DIR}" "${CMAKE_BINARY_DIR}/_deps/guik" EXCLUDE_FROM_ALL)
 
+include("${DSE_GUIK_DIR}/cmake/GuikBuildNumber.cmake")
+guik_setup_app_build_number(
+    TARGET dse_version
+    NAMESPACE ds
+    SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+    PROJECT_VERSION "${PROJECT_VERSION}"
+)
+
 # Helper for clean MinGW/MSVC DLL exports + strict warning policy
 function(dse_configure_library target_name)
     if(DSE_BUILD_SHARED AND WIN32 AND MINGW)
@@ -88,7 +86,10 @@ function(dse_reuse_cached_dep var_suffix dep_dir)
     if(DEFINED FETCHCONTENT_SOURCE_DIR_${var_suffix} AND NOT "${FETCHCONTENT_SOURCE_DIR_${var_suffix}}" STREQUAL "")
         return()
     endif()
-    set(_dse_dep_candidates "${CMAKE_CURRENT_SOURCE_DIR}/build/_deps/${dep_dir}")
+    set(_dse_dep_candidates
+        "${CMAKE_CURRENT_SOURCE_DIR}/vendor/${dep_dir}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/build/_deps/${dep_dir}"
+    )
     if(DEFINED GUIK_DEPS_DIR AND NOT "${GUIK_DEPS_DIR}" STREQUAL "")
         list(APPEND _dse_dep_candidates "${GUIK_DEPS_DIR}/${dep_dir}")
     endif()
@@ -585,7 +586,6 @@ set(DSE_UPDATE_MANIFEST_URL "https://github.com/${DSE_GITHUB_OWNER}/${DSE_GITHUB
 
 target_compile_definitions(AppUiLib PRIVATE
     APPUILIB_BUILD
-    DSE_APP_VERSION="${PROJECT_VERSION}.${BUILD_NUMBER}"
     DSE_APP_ID="${DSE_APP_ID}"
     DSE_UPDATE_MANIFEST_URL="${DSE_UPDATE_MANIFEST_URL}"
 )
@@ -599,6 +599,7 @@ target_link_libraries(AppUiLib PUBLIC
     guik::platform_extras
     guik::render_sdf
 )
+target_link_libraries(AppUiLib PRIVATE dse_version)
 dse_configure_library(AppUiLib)
 
 # ---------------------------------------------------------------------------
@@ -610,9 +611,8 @@ guik_add_win32_version_resource(DecentSamplerEditor
     PRODUCT_NAME "Decent Sampler Editor"
     DESCRIPTION "Decent Sampler Editor"
     ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/app-icon.ico"
-    VERSION_BUILD "${BUILD_NUMBER}"
+    VERSION_BUILD "AUTO"
 )
-target_compile_definitions(DecentSamplerEditor PRIVATE DSE_APP_VERSION="${PROJECT_VERSION}.${BUILD_NUMBER}")
 target_link_libraries(DecentSamplerEditor PRIVATE AppUiLib)
 if(WIN32)
     target_link_libraries(DecentSamplerEditor PRIVATE shell32)
@@ -641,30 +641,44 @@ set_target_properties(CoreLib PROPERTIES PREFIX "" OUTPUT_NAME "dsCore")
 set_target_properties(TranspilersLib PROPERTIES PREFIX "" OUTPUT_NAME "dsTranspilers")
 set_target_properties(AppUiLib PROPERTIES PREFIX "" OUTPUT_NAME "dsAppUi")
 
+guik_add_win32_version_resource(MiniaudioLib
+    PRODUCT_NAME "Miniaudio"
+    DESCRIPTION "Cross-Platform Audio Playback & Capture Library"
+    COMPANY "David Reid"
+    COPYRIGHT "Copyright (C) David Reid"
+    COMMENTS "Licensed under MIT-0 / Public Domain"
+)
+guik_add_win32_version_resource(FFTConvolverLib
+    PRODUCT_NAME "FFTConvolver"
+    DESCRIPTION "Partitioned Convolution DSP Library"
+    COMPANY "HiFi-LoFi"
+    COPYRIGHT "Copyright (C) 2017 HiFi-LoFi"
+    COMMENTS "Licensed under MIT"
+)
 guik_add_win32_version_resource(Vst3HostLib
     PRODUCT_NAME "Decent Sampler Editor"
-    DESCRIPTION "Decent Sampler Editor - VST3 Plugin Host"
-    VERSION_BUILD "${BUILD_NUMBER}"
+    DESCRIPTION "VST3 Plugin Host"
+    VERSION_BUILD "AUTO"
 )
 guik_add_win32_version_resource(AudioEngineLib
     PRODUCT_NAME "Decent Sampler Editor"
-    DESCRIPTION "Decent Sampler Editor - Real-Time Audio & MIDI Engine"
-    VERSION_BUILD "${BUILD_NUMBER}"
+    DESCRIPTION "Real-Time Audio & MIDI Engine"
+    VERSION_BUILD "AUTO"
 )
 guik_add_win32_version_resource(CoreLib
     PRODUCT_NAME "Decent Sampler Editor"
-    DESCRIPTION "Decent Sampler Editor - Core Instrument Model"
-    VERSION_BUILD "${BUILD_NUMBER}"
+    DESCRIPTION "Core Instrument Model"
+    VERSION_BUILD "AUTO"
 )
 guik_add_win32_version_resource(TranspilersLib
     PRODUCT_NAME "Decent Sampler Editor"
-    DESCRIPTION "Decent Sampler Editor - Preset & SFZ Transpilers"
-    VERSION_BUILD "${BUILD_NUMBER}"
+    DESCRIPTION "Preset & SFZ Transpilers"
+    VERSION_BUILD "AUTO"
 )
 guik_add_win32_version_resource(AppUiLib
     PRODUCT_NAME "Decent Sampler Editor"
-    DESCRIPTION "Decent Sampler Editor - Application Views & UI Designer"
-    VERSION_BUILD "${BUILD_NUMBER}"
+    DESCRIPTION "Application Views & UI Designer"
+    VERSION_BUILD "AUTO"
 )
 
 # ---------------------------------------------------------------------------

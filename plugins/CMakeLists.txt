@@ -73,10 +73,10 @@ function(add_sampler_plugin PLUGIN_NAME SOURCE_FILES)
         if(COMMAND guik_add_win32_version_resource)
             guik_add_win32_version_resource(${PLUGIN_NAME}
                 PRODUCT_NAME "Decent Sampler Editor"
-                DESCRIPTION "Decent Sampler Editor - ${PLUGIN_NAME} VST3 Effect Plugin"
+                DESCRIPTION "${PLUGIN_NAME} VST3 Effect Plugin"
                 ORIGINAL_FILENAME "${PLUGIN_NAME}.vst3"
                 INTERNAL_NAME "${PLUGIN_NAME}.vst3"
-                VERSION_BUILD "${BUILD_NUMBER}"
+                VERSION_BUILD "AUTO"
             )
         endif()
         install(TARGETS ${PLUGIN_NAME}

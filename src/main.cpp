@@ -15,10 +15,6 @@
 #include "ui/MainWindow.h"
 #include "ui/views/UiDesignerWorkspaceView.h"
 
-#ifndef DSE_APP_VERSION
-#define DSE_APP_VERSION "1.0.0"
-#endif
-
 int main(int argc, char** argv) {
     std::string startupFile;
     for (int i = 1; i < argc; ++i) {
@@ -78,7 +74,7 @@ int main(int argc, char** argv) {
     guik::AsyncBootDesc bootDesc;
     bootDesc.splash.app_name = "decent sampler editor";
     bootDesc.splash.subtitle = {};
-    bootDesc.splash.version_text = std::string("v") + DSE_APP_VERSION;
+    bootDesc.splash.version_text = std::string("v") + ds::ui::MainWindow::appVersion();
     bootDesc.splash.engine_tag = "gauderio ui kit • C++20";
     bootDesc.splash.initial_status = "Initializing...";
 

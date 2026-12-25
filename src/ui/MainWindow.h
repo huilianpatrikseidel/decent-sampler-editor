@@ -40,6 +40,7 @@ public:
     MainWindow(const MainWindow&) = delete;
     MainWindow& operator=(const MainWindow&) = delete;
 
+    [[nodiscard]] static const char* appVersion() noexcept;
     [[nodiscard]] guik::Window* window() const noexcept { return m_win; }
     [[nodiscard]] guik::AppWindowShell* shell() const noexcept { return m_shell.get(); }
     [[nodiscard]] guik::WorkspaceDockLayout* dockLayout() const noexcept { return m_dock; }

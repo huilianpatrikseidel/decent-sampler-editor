@@ -3,7 +3,9 @@ param(
     [string]$GuikDir = "",
     [switch]$RunTests,
     [switch]$Install,
-    [switch]$Clean
+    [switch]$Clean,
+    [switch]$NoBump,
+    [switch]$Reconfigure
 )
 
 $ErrorActionPreference = "Stop"
@@ -53,9 +55,24 @@ if (-not [string]::IsNullOrWhiteSpace($GuikDir)) {
 
 Push-Location $RepoRoot
 try {
-    Write-Host "[dse] Configuring preset: $Preset"
-    & cmake @ConfigArgs
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $EffectiveGuikDir = if (-not [string]::IsNullOrWhiteSpace($GuikDir)) {
+        $GuikDir
+    } else {
+        Join-Path (Split-Path -Parent $RepoRoot) "gauderio-ui-kit"
+    }
+    $BumpScript = Join-Path $EffectiveGuikDir "cmake\GuikBumpBuild.cmake"
+    if (Test-Path $BumpScript) {
+        $BumpFlag = if ($NoBump) { "ON" } else { "OFF" }
+        & cmake "-DSRC_DIR=$($RepoRoot -replace '\\', '/')" "-DNO_BUMP=$BumpFlag" -P $BumpScript
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+
+    $NeedsConfigure = $Clean -or $Reconfigure -or -not (Test-Path (Join-Path $BuildDir "build.ninja"))
+    if ($NeedsConfigure) {
+        Write-Host "[dse] Configuring preset: $Preset"
+        & cmake @ConfigArgs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
 
     Write-Host "[dse] Building preset: $Preset"
     & cmake --build --preset $Preset -j

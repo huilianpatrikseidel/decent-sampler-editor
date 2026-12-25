@@ -15,16 +15,45 @@ permissions:
   contents: write
 
 jobs:
-  package-windows:
-    name: Windows x64 (Inno Setup 7 + GUIK Shader)
-    runs-on: windows-latest
-    timeout-minutes: 60
+  resolve-version:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
     outputs:
+      build_number: ${{ steps.ver.outputs.build_number }}
       version: ${{ steps.ver.outputs.version }}
+      full_version: ${{ steps.ver.outputs.full_version }}
     steps:
       - uses: actions/checkout@v4
         with:
           path: decent-sampler-editor
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/gauderio-ui-kit
+          path: gauderio-ui-kit
+          sparse-checkout: scripts
+
+      - id: ver
+        env:
+          APP_DIR: ${{ github.workspace }}/decent-sampler-editor
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: bash "${{ github.workspace }}/gauderio-ui-kit/scripts/ci-resolve-build-number.sh"
+
+  package-windows:
+    name: Windows x64 (Inno Setup 7 + GUIK Shader)
+    needs: [resolve-version]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: decent-sampler-editor
+
+      - name: Write resolved build number
+        shell: pwsh
+        run: Set-Content -Path "${{ github.workspace }}/decent-sampler-editor/build_number.txt" -Value "${{ needs.resolve-version.outputs.build_number }}" -NoNewline
 
       - uses: actions/checkout@v4
         with:
@@ -37,39 +66,77 @@ jobs:
       - name: Ensure Inno Setup 7 is installed
         shell: pwsh
         run: |
-          if (-not (Test-Path "C:\Program Files\Inno Setup 7\ISCC.exe") -and -not (Test-Path "C:\Program Files (x86)\Inno Setup 7\ISCC.exe")) {
-            choco install innosetup --yes --no-progress
+          function Find-InnoSetup7 {
+            $candidates = [System.Collections.Generic.List[string]]::new()
+            foreach ($p in @(
+              "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+              "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+              "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
+            )) {
+              if (-not [string]::IsNullOrWhiteSpace($p)) { $candidates.Add($p) }
+            }
+            foreach ($regPath in @(
+              "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 7_is1",
+              "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 7_is1",
+              "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 7_is1"
+            )) {
+              $item = Get-ItemProperty $regPath -ErrorAction SilentlyContinue
+              if ($item -and $item.InstallLocation) {
+                $candidates.Add((Join-Path $item.InstallLocation "ISCC.exe"))
+              }
+            }
+            return ($candidates | Where-Object { Test-Path $_ } | Select-Object -First 1)
           }
 
-      - name: Resolve Release Version
-        id: ver
-        shell: pwsh
-        run: |
-          if ("${{ inputs.version }}" -ne "") {
-            $v = "${{ inputs.version }}"
-          } elseif ("${{ github.ref_type }}" -eq "tag") {
-            $v = "${{ github.ref_name }}".TrimStart('v')
-          } else {
-            $base = "1.0.0"
-            $bn = (Get-Content "${{ github.workspace }}/decent-sampler-editor/build_number.txt" -Raw).Trim()
-            $v = "$base.$bn"
+          $iscc7 = Find-InnoSetup7
+          if (-not $iscc7) {
+            Write-Host "Installing Inno Setup 7 via winget..."
+            try {
+              winget install --id JRSoftware.InnoSetup.7 -e --silent --accept-package-agreements --accept-source-agreements
+            } catch {
+              Write-Warning "winget install failed: $_"
+            }
+            $iscc7 = Find-InnoSetup7
           }
-          "version=$v" >> $env:GITHUB_OUTPUT
+          if (-not $iscc7) {
+            Write-Host "Falling back to direct jrsoftware.org installer for Inno Setup 7..."
+            $isInstaller = Join-Path $env:RUNNER_TEMP "innosetup7.exe"
+            & curl.exe -fsSL --retry 3 -A "curl/8.0" -o $isInstaller "https://files.jrsoftware.org/is/7/innosetup-7.1.1.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to download Inno Setup 7 installer" }
+            $p = Start-Process -FilePath $isInstaller -ArgumentList "/SP-", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Inno Setup installer exited with $($p.ExitCode)" }
+            $iscc7 = Find-InnoSetup7
+          }
+          if (-not $iscc7) {
+            throw "Inno Setup 7 ISCC.exe was not found after installation."
+          }
+          Write-Host "Using Inno Setup 7: $iscc7"
+          "ISCC_PATH=$iscc7" >> $env:GITHUB_ENV
 
       - name: Configure, Build, Test & Install DSE + GUIK Inno Tools
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-Native {
+            param([string]$Label, [scriptblock]$Cmd)
+            $global:LASTEXITCODE = 0
+            & $Cmd
+            if ($LASTEXITCODE -ne 0) {
+              throw "$Label failed with exit code $LASTEXITCODE"
+            }
+          }
+
           $guik = "${{ github.workspace }}/gauderio-ui-kit"
           $dse  = "${{ github.workspace }}/decent-sampler-editor"
-          cmake -S "$guik" -B "$guik/build/ci-release" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGUIK_BUILD_TESTS=OFF -DGUIK_BUILD_SHOWCASE=OFF -DGUIK_BUILD_MUSIC_WIDGETS=OFF -DGUIK_BUILD_INNO_TOOLS=ON
-          cmake --build "$guik/build/ci-release" --target guik_inno_tokens guik_inno_splash --parallel
+          Invoke-Native "configure guik" { cmake -S "$guik" -B "$guik/build/ci-release" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGUIK_BUILD_TESTS=OFF -DGUIK_BUILD_SHOWCASE=OFF -DGUIK_BUILD_MUSIC_WIDGETS=OFF -DGUIK_BUILD_INNO_TOOLS=ON }
+          Invoke-Native "build guik inno tools" { cmake --build "$guik/build/ci-release" --target guik_inno_tokens guik_inno_splash --parallel }
 
-          cmake -S "$dse" -B "$dse/build/ci-release" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDSE_BUILD_TESTS=ON -DDSE_GUIK_DIR="$guik"
-          cmake --build "$dse/build/ci-release" --parallel
-          ctest --test-dir "$dse/build/ci-release" --output-on-failure --timeout 300
-          cmake --install "$dse/build/ci-release" --prefix "$dse/Deploy"
+          Invoke-Native "configure dse" { cmake -S "$dse" -B "$dse/build/ci-release" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDSE_BUILD_TESTS=ON -DDSE_GUIK_DIR="$guik" }
+          Invoke-Native "build dse" { cmake --build "$dse/build/ci-release" --parallel }
+          Invoke-Native "ctest dse" { ctest --test-dir "$dse/build/ci-release" --output-on-failure --timeout 300 }
+          Invoke-Native "install dse" { cmake --install "$dse/build/ci-release" --prefix "$dse/Deploy" }
 
-          & "$guik/build/ci-release/guik_inno_tokens.exe" --accent "#FF6600" --out "$dse/installer/installer_guik_tokens.iss"
+          Invoke-Native "guik_inno_tokens" { & "$guik/build/ci-release/guik_inno_tokens.exe" --accent "#FF6600" --out "$dse/installer/installer_guik_tokens.iss" }
           Copy-Item "$guik/build/ci-release/guik_inno_splash.dll" "$dse/installer/assets/guik_inno_splash.dll" -Force
 
       - name: Detect Windows Signing Configuration
@@ -124,10 +191,13 @@ jobs:
           SIGN_MODE: ${{ steps.sign_cfg.outputs.mode }}
         shell: pwsh
         run: |
-          $iscc = @("C:\Program Files\Inno Setup 7\ISCC.exe", "C:\Program Files (x86)\Inno Setup 7\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) { $iscc = (Get-Command ISCC.exe).Source }
+          $iscc = $env:ISCC_PATH
+          if (-not $iscc -or -not (Test-Path $iscc)) {
+            $iscc = @("C:\Program Files\Inno Setup 7\ISCC.exe", "C:\Program Files (x86)\Inno Setup 7\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "Inno Setup 7 ISCC.exe not found." }
           $args = [System.Collections.Generic.List[string]]::new()
-          $args.Add("/DMyAppVersion=${{ steps.ver.outputs.version }}")
+          $args.Add("/DMyAppVersion=${{ needs.resolve-version.outputs.full_version }}")
           if ($env:SIGN_MODE -eq 'pfx') {
             $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
             $env:WINDOWS_CERT_PFX_PATH = $pfx
@@ -166,12 +236,16 @@ jobs:
 
   package-macos:
     name: macOS Universal Bundle (arm64 + x86_64)
+    needs: [resolve-version]
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           path: decent-sampler-editor
+
+      - name: Write resolved build number
+        run: echo "${{ needs.resolve-version.outputs.build_number }}" > "${{ github.workspace }}/decent-sampler-editor/build_number.txt"
 
       - uses: actions/checkout@v4
         with:
@@ -201,6 +275,7 @@ jobs:
 
       - name: Build Universal .app, .dmg & .zip
         env:
+          GUIK_NO_BUMP: "1"
           APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
           APPLE_NOTARY_APPLE_ID: ${{ secrets.APPLE_NOTARY_APPLE_ID }}
           APPLE_NOTARY_TEAM_ID: ${{ secrets.APPLE_NOTARY_TEAM_ID }}
@@ -216,30 +291,75 @@ jobs:
             decent-sampler-editor/dist/*.dmg
             decent-sampler-editor/dist/*.zip
 
-  validate-flatpak:
-    name: Linux Flatpak Metadata Validation
+  package-linux-flatpak:
+    name: Linux x86_64 (Flatpak Bundle + Metainfo Validation)
+    needs: [resolve-version]
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           path: decent-sampler-editor
 
+      - name: Write resolved build number
+        run: echo "${{ needs.resolve-version.outputs.build_number }}" > "${{ github.workspace }}/decent-sampler-editor/build_number.txt"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/gauderio-ui-kit
+          path: gauderio-ui-kit
+
       - name: Sync Flatpak Metainfo from CHANGELOG.md
         shell: pwsh
         run: |
           & "${{ github.workspace }}/decent-sampler-editor/scripts/sync-changelog.ps1" `
+            -Version "${{ needs.resolve-version.outputs.version }}" `
             -SyncMetainfoPath "${{ github.workspace }}/decent-sampler-editor/packaging/flatpak/io.github.huilianpatrikseidel.DecentSamplerEditor.metainfo.xml" | Out-Null
 
       - name: Validate Desktop & AppStream Metainfo
         run: |
           sudo apt-get update
-          sudo apt-get install -y desktop-file-utils appstream
+          sudo apt-get install -y desktop-file-utils appstream flatpak flatpak-builder
           desktop-file-validate decent-sampler-editor/packaging/flatpak/io.github.huilianpatrikseidel.DecentSamplerEditor.desktop
           appstreamcli validate --no-net decent-sampler-editor/packaging/flatpak/io.github.huilianpatrikseidel.DecentSamplerEditor.metainfo.xml
 
+      - name: Stage GUIK & DSE CMake dependencies for offline Flatpak sandbox
+        run: |
+          GV="${{ github.workspace }}/gauderio-ui-kit/vendor"
+          mkdir -p "${GV}/sdl3-src" "${GV}/yoga-src" "${GV}/freetype-src" "${GV}/harfbuzz-src" "${GV}/nlohmann_json-src"
+          curl -fsSL https://github.com/libsdl-org/SDL/archive/refs/tags/release-3.4.20.tar.gz | tar -xz --strip-components=1 -C "${GV}/sdl3-src"
+          curl -fsSL https://github.com/facebook/yoga/archive/refs/tags/v3.2.1.tar.gz | tar -xz --strip-components=1 -C "${GV}/yoga-src"
+          curl -fsSL https://github.com/freetype/freetype/archive/refs/tags/VER-2-13-3.tar.gz | tar -xz --strip-components=1 -C "${GV}/freetype-src"
+          curl -fsSL https://github.com/harfbuzz/harfbuzz/archive/refs/tags/15.2.0.tar.gz | tar -xz --strip-components=1 -C "${GV}/harfbuzz-src"
+          curl -fsSL https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz | tar -xz --strip-components=1 -C "${GV}/nlohmann_json-src"
+
+          DV="${{ github.workspace }}/decent-sampler-editor/vendor"
+          mkdir -p "${DV}"
+          git clone --depth 1 https://github.com/thestk/rtmidi.git "${DV}/rtmidi-src"
+          git clone --depth 1 https://github.com/cameron314/concurrentqueue.git "${DV}/concurrentqueue-src"
+          git clone --depth 1 https://github.com/richgel999/miniz.git "${DV}/miniz-src"
+          git clone --depth 1 --branch v3.7.12_build_20 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git "${DV}/vst3sdk-src"
+
+      - name: Build Flatpak Repo & Export Single-File .flatpak Bundle
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          flatpak-builder --user --force-clean --disable-rofiles-fuse --repo=flatpak-repo build-flatpak \
+            "${{ github.workspace }}/decent-sampler-editor/packaging/flatpak/io.github.huilianpatrikseidel.DecentSamplerEditor.yml"
+          mkdir -p "${{ github.workspace }}/decent-sampler-editor/dist"
+          flatpak build-bundle flatpak-repo \
+            "${{ github.workspace }}/decent-sampler-editor/dist/DecentSamplerEditor-${{ needs.resolve-version.outputs.version }}-linux-x86_64.flatpak" \
+            io.github.huilianpatrikseidel.DecentSamplerEditor
+          sha256sum "${{ github.workspace }}/decent-sampler-editor/dist/"*.flatpak
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-flatpak
+          path: decent-sampler-editor/dist/*.flatpak
+
   publish-release:
     name: Generate Unified latest.json & Publish GitHub Release
-    needs: [package-windows, package-macos, validate-flatpak]
+    needs: [resolve-version, package-windows, package-macos, package-linux-flatpak]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -258,13 +378,15 @@ jobs:
           New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
           Copy-Item $winExe "release-assets/" -Force
           Get-ChildItem "artifacts/macos-universal" | Copy-Item -Destination "release-assets/" -Force
+          Get-ChildItem "artifacts/linux-flatpak" | Copy-Item -Destination "release-assets/" -Force
 
           & "${{ github.workspace }}/decent-sampler-editor/scripts/sync-changelog.ps1" `
-            -Version "${{ needs.package-windows.outputs.version }}" `
+            -Version "${{ needs.resolve-version.outputs.version }}" `
             -OutReleaseNotesPath "${{ github.workspace }}/release-notes.md" | Out-Null
 
           & "${{ github.workspace }}/decent-sampler-editor/scripts/generate-latest-json.ps1" `
-            -Version "${{ needs.package-windows.outputs.version }}" `
+            -Version "${{ needs.resolve-version.outputs.full_version }}" `
+            -ReleaseTag "v${{ needs.resolve-version.outputs.version }}" `
             -WindowsInstallerPath $winExe `
             -MacAssetPath $macDmg `
             -OutPath "release-assets/latest.json"

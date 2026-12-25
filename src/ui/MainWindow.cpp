@@ -6,11 +6,13 @@
 #include "core/AppSettings.h"
 #include "core/ProjectSerializer.h"
 
-#ifndef DSE_APP_VERSION
-#define DSE_APP_VERSION "1.0.0"
-#endif
+#include "dse_version.hpp"
 
 namespace ds::ui {
+
+const char* MainWindow::appVersion() noexcept {
+    return ds::appVersionString();
+}
 
 MainWindow::MainWindow(guik::ApplicationContext& app,
                        ApplicationController& ctrl,
@@ -451,7 +453,7 @@ void MainWindow::refreshLocalizedChrome() {
         guik::AboutDialogDesc about;
         about.app_name = "decent sampler editor";
         about.subtitle = ds::tr("About", "Subtitle");
-        about.version_text = std::string("v") + DSE_APP_VERSION;
+        about.version_text = std::string("v") + ds::appVersionString();
         about.engine_tag = {};
         about.copyright_text = "© 2026 Huilian Patrik Seidel";
         about.license_text = "GNU LGPL v3";
@@ -482,14 +484,14 @@ void MainWindow::refreshLocalizedChrome() {
         guik::UpdateConfig updCfg;
         updCfg.app_slug = "DecentSamplerEditor";
         updCfg.app_name = "Decent Sampler Editor";
-        updCfg.current_version = DSE_APP_VERSION;
+        updCfg.current_version = ds::appVersionString();
 #ifdef DSE_UPDATE_MANIFEST_URL
         updCfg.manifest_url = DSE_UPDATE_MANIFEST_URL;
 #endif
 #ifdef DSE_APP_ID
         updCfg.flatpak_app_id = DSE_APP_ID;
 #endif
-        updCfg.user_agent = std::string("DecentSamplerEditor/") + DSE_APP_VERSION;
+        updCfg.user_agent = std::string("DecentSamplerEditor/") + ds::appVersionString();
         updCfg.get_skipped_version = []() { return AppSettings::instance().skippedUpdateVersion(); };
         updCfg.set_skipped_version = [](const std::string& v) { AppSettings::instance().setSkippedUpdateVersion(v); };
         updCfg.on_request_app_quit = [this]() { if (m_win) m_win->requestClose(); };
