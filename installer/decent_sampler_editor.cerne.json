@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "appId": "{B27D5E4F-9062-4C31-A455-CD8FA1B00404}",
+  "appName": "Decent Sampler Editor",
+  "brandTitle": "decent sampler editor",
+  "version": "1.0.0.676",
+  "publisher": "Huilian Patrik Seidel",
+  "executable": "DecentSamplerEditor.exe",
+  "outputFile": "../dist/DecentSamplerEditor_Setup.exe",
+  "privileges": "choice",
+  "defaultScope": "all",
+  "branding": {
+    "accentColor": "#E67E22",
+    "backdropPattern": "AutoByAccentHue",
+    "initialTheme": "system",
+    "iconIco": "../assets/icons/app-icon.ico"
+  },
+  "shortcuts": {
+    "startMenu": true,
+    "desktopDefault": false
+  },
+  "processCheck": {
+    "executables": ["DecentSamplerEditor.exe"],
+    "useRestartManager": true
+  },
+  "compression": {
+    "level": 9,
+    "extreme": true,
+    "dictMb": 64,
+    "enableBcj": true,
+    "targetArch": "x64"
+  },
+  "components": [
+    {
+      "id": "core",
+      "name": { "pt-BR": "Aplicativo Principal", "en-US": "Main Application" },
+      "required": true,
+      "defaultSelected": true,
+      "sourceDir": "../Deploy",
+      "destDir": "{InstallDir}"
+    }
+  ]
+}
